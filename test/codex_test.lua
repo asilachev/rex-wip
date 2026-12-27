@@ -106,7 +106,9 @@ if run("command -v ps") ~= "" and run("[ -d /proc/self/fd ] || command -v lsof; 
     for n, session in ipairs { ... } do
       files = files .. " " .. (n + 2) .. "<" .. quote(file_of(session))
     end
-    run('ln -sf "$(command -v sleep)" ' .. quote(home .. "/" .. name))
+    -- A script, since some systems' sleep won't run under another name.
+    write(home .. "/" .. name, "#!/bin/sh\nwhile :; do sleep 1; done\n")
+    run("chmod +x " .. quote(home .. "/" .. name))
     local command = quote(home .. "/" .. name) .. " 60" .. files .. " & echo $$; wait"
     local pid = run(
       "sh -c "
