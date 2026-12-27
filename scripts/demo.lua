@@ -1,9 +1,12 @@
 -- Made-up agents for screenshots. Nothing here reads Rex, a terminal or a file,
 -- so nothing of yours can show up. Every run plays the same scene.
+local prompt = require("wip.prompt")
+
 local demo = { AWAY = 47 * 60 }
 local MIN, HOUR, DAY = 60, 3600, 86400
 
 -- finishes / blocks: seconds into the scene when the agent changes state.
+-- screen: what its terminal shows then, read by the same code as a real one.
 -- on = 2 puts it on the second machine. said is its last message, asks the question it ends on.
 local AGENTS = {
   {
@@ -18,6 +21,22 @@ local AGENTS = {
     what = "Adding automatic retries for failed card payments, with an email to the customer after the third.",
     doing = "Writing tests for the retry schedule",
     msg = "Wants to run the new migration on the staging database",
+    screen = {
+      ("─"):rep(80),
+      " Bash command",
+      " Create the payment_retries table on staging",
+      "",
+      ("╌"):rep(80),
+      " npm run migrate -- --env staging --only 0042_payment_retries",
+      ("╌"):rep(80),
+      "",
+      " Do you want to proceed?",
+      " ❯ 1. Yes",
+      "   2. Yes, and don't ask again for npm run migrate",
+      "   3. No",
+      "",
+      " tab to amend · esc to cancel",
+    },
     said = {
       "The retry schedule is in place: after `1 hour`, `1 day` and `3 days`. All **42 tests** pass.",
       "The retries need a new table, so the next step is the migration.",
@@ -206,12 +225,13 @@ function demo.scene(now, machine)
   for i, a in ipairs(AGENTS) do
     if (a.on or 1) == machine then
       local id = "demo-" .. i
-      local state, updated, msg = a.state, demo.started - (a.ago or 0), a.doing
+      local state, updated, msg, choice = a.state, demo.started - (a.ago or 0), a.doing, nil
       local prompted = demo.started - (a.since or a.prompted or (a.ago or 0) + HOUR)
       if a.finishes and t >= a.finishes then
         state, updated = "done", demo.started + a.finishes
       elseif a.blocks and t >= a.blocks then
         state, updated, msg = "blocked", demo.started + a.blocks, a.msg
+        choice = a.screen and prompt.read(table.concat(a.screen, "\n"), "permission")
       end
       local c = {
         name = a.name,
@@ -230,7 +250,7 @@ function demo.scene(now, machine)
       end
       local background = a.background or {}
       if replied[id] then
-        state, msg, background = "working", "Working on your answer", {}
+        state, msg, background, choice = "working", "Working on your answer", {}, nil
         c.prompt, c.prompted, c.question = replied[id].text, replied[id].at, nil
         c.said, c.said_at = a.said, updated
       end
@@ -248,6 +268,7 @@ function demo.scene(now, machine)
         background = background,
         state = state,
         msg = msg or "",
+        choice = choice,
         updated = updated,
       }
     end

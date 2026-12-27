@@ -14,7 +14,7 @@ Use these names in code, issues and docs. The README describes each one.
 | Header | Counts, Away note, Machines |
 | List | Rows in three groups: Needs you, Working, Quiet |
 | Row | Dot, tab name, folder tag with the branch, machine tag, age, then three lines of text |
-| Details | Summary with the running tasks, last message, what it asks, Reply box; in that order |
+| Details | Summary with the running tasks, last message, what it asks or wants to do, Reply box with your reply or the choices; in that order |
 | Footer | The shortcuts, or a Notice, or a problem in red for as long as it lasts (#5). Notices and the keys for typing go before a problem |
 
 ## Colours

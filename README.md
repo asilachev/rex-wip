@@ -8,7 +8,7 @@ It's a Rex block written in Lua, not a separate app. It covers the tabs on your 
 
 - **Sorted by what needs you.** Agents that asked something or want a permission come first, then the ones at work, then the rest.
 - **A summary of every agent,** taken from Claude Code's own recaps, or from what you asked Codex for, so you don't have to open a tab to remember what it was for.
-- **Answer in place.** Type a reply, and it goes on to the next agent that's waiting.
+- **Answer in place.** Type a reply or pick a choice, and it goes on to the next agent that's waiting.
 - **Works with the keyboard, the mouse and a phone.**
 
 ## Install
@@ -70,7 +70,15 @@ The folder tag shows where the agent works, and its git branch unless that's `ma
 
 ![A reply being typed below the agent's question](docs/images/reply.png)
 
-A reply is pasted into the agent's prompt and submitted, so it joins any draft you left there. An agent that waits for a permission choice can't be sent text; `enter` takes you to it.
+A reply is pasted into the agent's prompt and submitted, so it joins any draft you left there.
+
+### Choosing
+
+When Claude Code asks for a permission, or asks a question with choices, the details show what it wants, such as the exact command, and the choices. Press `r`, then the number of one. Without `r` first, a number only goes to a tab, as always.
+
+Just before the number is sent, the agent's terminal is read again, on its own machine. If the prompt is gone or differs in any way from what you saw, nothing is sent and the footer says so. A prompt too long for the window takes a number only after you've scrolled through it with `down`.
+
+Some prompts still have to be answered in the agent's tab, and `enter` takes you there: several questions at once, several answers to one, a choice that takes your own words, a sign-in, a prompt too long for its terminal, and prompts of other agents or versions that don't look the way the dashboard expects.
 
 ### Compact list and filter
 
@@ -93,6 +101,7 @@ Below 100 columns the list and the details take turns.
 | `up` `down` or `k` `j` | Moves |
 | `enter` | Goes to the agent's tab and pane |
 | `r` | Writes a reply. `enter` sends it and goes on to the next agent that needs you, `tab` skips one, `esc` stops and keeps the draft |
+| `r`, then `1` to `9` | Picks a choice of an agent that waits for one, and goes on to the next agent. `esc` stops |
 | `/` | Filters as you type, by tab, folder, branch, machine or text. `up` and `down` end the typing and keep the filter, `esc` clears it |
 | `c` | Switches between the full and the compact list |
 | `right` `left` | Shows all of a long message and moves through it, or goes back. In narrow windows, opens and closes the agent |
@@ -157,7 +166,7 @@ Rex for Mac can announce blocked, failed and finished programs by itself, while 
 
 ## Your data
 
-- Which agents run, and whether they work, comes from Rex. Summaries, messages and questions come from the agents' own files, which are only read: Claude Code's in `~/.claude`, and Codex's in `~/.codex` (the names of its sessions in `session_index.jsonl`, and the running ones in `sessions/`). Other agents show their title and status message only.
+- Which agents run, and whether they work, comes from Rex. Summaries, messages and questions come from the agents' own files, which are only read: Claude Code's in `~/.claude`, and Codex's in `~/.codex` (the names of its sessions in `session_index.jsonl`, and the running ones in `sessions/`). Choices come from the screen of the agent's terminal. Other agents show their title and status message only.
 - Codex has no recaps, so its summary is your last prompt. A Codex agent is matched to its session by its terminal's title, or by the files it has open. When that isn't certain, such as with two sessions of the same name in one folder, it shows its title and status only; `/rename` in Codex tells them apart.
 - Nothing is sent anywhere, except between your machine and the ones you add.
 - What you've looked at is kept in `~/.local/state/rex-wip.json`: session IDs and times, your choice of list and the CPU rate.
@@ -165,7 +174,7 @@ Rex for Mac can announce blocked, failed and finished programs by itself, while 
 
 ## Development
 
-`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `collect.sh`, `codex.sh` and `cpu.sh` are also what runs on your other machines, sent over SSH each time.
+`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `collect.sh`, `codex.sh` and `cpu.sh` are also what runs on your other machines, sent over SSH each time.
 
 ```sh
 scripts/check.sh   # lint and tests, the same as CI

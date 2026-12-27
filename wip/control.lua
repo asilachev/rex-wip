@@ -4,10 +4,11 @@ local text = require("wip.text")
 local agents = require("wip.agents")
 local cpu = require("wip.cpu")
 local editor = require("wip.editor")
+local prompt = require("wip.prompt")
 
 local shared, MACHINES = config.shared, config.MACHINES
 local clean, plain = text.clean, text.plain
-local name_of, can_type = agents.name_of, agents.can_type
+local name_of, can_type, can_choose = agents.name_of, agents.can_type, agents.can_choose
 local set_every = cpu.set_every
 local edit = editor.edit
 
@@ -63,6 +64,25 @@ local function apply_filter(self)
   end
 end
 
+local function stop_typing(self)
+  if self.typing == "reply" and self.reply_id then
+    local text = clean(self.field.text)
+    shared.drafts[self.reply_id] = text ~= "" and text or nil
+  end
+  self.typing, self.field, self.replying, self.reply_id, self.next_up = nil, nil, nil, nil, nil
+  self.choosing = nil
+end
+
+-- The agent you're choosing for, while it shows the prompt you started from. That
+-- prompt stays on screen until then, so a new one can't slip in under your finger.
+local function still_asks(self)
+  for _, row in ipairs(self.all) do
+    if row.key == self.replying then
+      return can_choose(row) and prompt.same(row.choice, self.choosing.choice) and row or nil
+    end
+  end
+end
+
 local function sync(self)
   shared.wanted = rex.time.now()
   -- The pop-over leaves once its jump has worked.
@@ -83,6 +103,10 @@ local function sync(self)
     self.settled = self.settled and (machine.seen_at or machine.problem) ~= nil
   end
   apply_filter(self)
+  if self.typing == "choice" and not still_asks(self) then
+    stop_typing(self)
+    shared.say("Its prompt is gone or has changed, so nothing was sent.")
+  end
   self:redraw()
 end
 
@@ -135,18 +159,22 @@ local function jump(self)
   shared.jump = self.going
 end
 
-local function stop_typing(self)
-  if self.typing == "reply" and self.reply_id then
-    local text = clean(self.field.text)
-    shared.drafts[self.reply_id] = text ~= "" and text or nil
-  end
-  self.typing, self.field, self.replying, self.reply_id, self.next_up = nil, nil, nil, nil, nil
+local function can_answer(row) return can_type(row) or can_choose(row) end
+
+-- Starts choosing: from here on a digit sends that choice.
+local function choose(self, row)
+  self.typing, self.replying = "choice", row.key
+  -- read: how far down its page has been on screen
+  self.choosing = { choice = row.choice, read = 0 }
+  self.full, self.down, self.reading = nil, 0, not self.wide
+  self.next_up = next_needing(self, row, can_answer)
 end
 
 local function reply(self)
   local row = current(self)
   if not row then return end
   if row.other then return shared.say("There's no agent in this tab.") end
+  if can_choose(row) then return choose(self, row) end
   if row.stuck then return shared.say("This one wants a choice, not text. Press enter to answer it in its tab.") end
   self.typing, self.replying, self.reply_id = "reply", row.key, row.id
   self.field, self.full, self.down = editor.editor(shared.drafts[row.id]), nil, 0
@@ -154,13 +182,15 @@ local function reply(self)
   self.next_up = next_needing(self, row, can_type)
 end
 
--- On to the next question that takes an answer. Without one, typing stops.
+-- On to the next question that takes an answer. Without one, typing stops. A prompt
+-- with choices is only shown: a digit pressed twice must not answer it unread.
 local function answer_next(self, row)
-  local after = next_needing(self, row, can_type)
+  local after = next_needing(self, row, self.typing == "choice" and can_answer or can_type)
   stop_typing(self)
   if after then
     show(self, after)
-    return reply(self)
+    if can_type(after) then reply(self) end
+    return
   end
   local stuck = next_needing(self, row)
   if stuck then show(self, stuck) end
@@ -181,6 +211,23 @@ local function send(self)
   answer_next(self, row)
   shared.drafts[row.id] = nil
   shared.answered[row.id] = { text = text, at = rex.time.now(), mark = row.updated }
+  shared.refresh()
+  sync(self)
+end
+
+local function pick(self, n)
+  sync(self) -- what's known by now counts, not what was drawn last
+  local choosing = self.choosing
+  if not choosing then return end
+  local option = choosing.choice.options[n]
+  if not option then return end
+  if not choosing.seen then return shared.say("There's more to read first: press down.") end
+  if option.own then return shared.say("That one takes your own words. Press enter to answer it in its tab.") end
+  local row = still_asks(self)
+  if not row then return stop_typing(self) end
+  shared.outbox[#shared.outbox + 1] = { row = row, choice = choosing.choice, n = n }
+  answer_next(self, row)
+  shared.answered[row.id] = { text = option.label, chose = true, at = rex.time.now(), mark = row.updated }
   shared.refresh()
   sync(self)
 end
@@ -351,6 +398,25 @@ local function press(self, event)
     elseif key == "esc" or key == "escape" then
       stop_typing(self)
     elseif not edit(self.field, event) then
+      return false
+    end
+    self:redraw()
+    return true
+  end
+  if self.typing == "choice" then
+    local by = ({ down = 1, up = -1, pagedown = 1, pageup = -1 })[key]
+    if key:match("^%d$") then
+      pick(self, tonumber(key))
+    elseif by then
+      self.down = math.max(0, self.down + by * math.max(1, math.floor((self.room or 2) / 2)))
+    elseif key == "tab" then
+      skip(self)
+    elseif key == "enter" then
+      stop_typing(self)
+      jump(self)
+    elseif key == "esc" or key == "escape" then
+      stop_typing(self)
+    else
       return false
     end
     self:redraw()

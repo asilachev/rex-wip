@@ -1,7 +1,8 @@
 -- Keeps the list up to date while a dashboard is open, and does what the
--- dashboards ask for: replies and jumps to a tab.
+-- dashboards ask for: replies, choices and jumps to a tab.
 local config = require("wip.config")
 local gather = require("wip.gather")
+local prompt = require("wip.prompt")
 local text = require("wip.text")
 local agents = require("wip.agents")
 local codex = require("wip.codex")
@@ -40,6 +41,7 @@ local function scan()
     end
     local rows, blind
     rows, here.front, shared.visible, here.sessions, blind = gather.agents()
+    prompt.attach(gather, rows)
     local args = recap_args(rows, here.claude)
     local recorded = ""
     if #args > 0 then
@@ -76,6 +78,7 @@ end
 
 local READ = [[
 local rows, front, _, sessions, blind = gather.agents(true)
+prompt.attach(gather, rows)
 local argv = { "/bin/sh", "-c", data.collect, "sh" }
 for _, row in ipairs(rows) do
   if row.pid > 0 and not gather.is_codex(row) then argv[#argv + 1] = row.pid .. ":" .. (data.sizes[tostring(row.pid)] or "") end
@@ -152,7 +155,11 @@ end
 rex.every(0.5, function()
   while #shared.outbox > 0 do
     local out = table.remove(shared.outbox, 1)
-    actions.deliver(out.row, out.text)
+    if out.choice then
+      actions.choose(out.row, out.choice, out.n)
+    else
+      actions.deliver(out.row, out.text)
+    end
     next_scan = 0
   end
   local go = shared.jump

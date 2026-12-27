@@ -12,7 +12,7 @@ local control = require("wip.control")
 local shared, MACHINES = config.shared, config.MACHINES
 local CHAR, fit, flow = text.CHAR, text.fit, text.flow
 local COLORS, look, dress = style.COLORS, style.look, style.dress
-local can_type = agents.can_type
+local can_type, can_choose = agents.can_type, agents.can_choose
 local graph = cpu.graph
 local print_page = page.print_page
 local list_page = list.list_page
@@ -158,6 +158,13 @@ local function draw_footer(self, screen)
     if self.next_up then hint("tab", "skip") end
     return hint("esc", "stop replying")
   end
+  if self.typing == "choice" then
+    hint("1-" .. #self.choosing.choice.options, "choose")
+    if self.choosing.shape and not self.choosing.seen then hint("↓", "read the rest") end
+    if self.next_up then hint("tab", "skip") end
+    hint("enter", "go to tab")
+    return hint("esc", "stop choosing")
+  end
   if self.typing == "filter" then
     hint("enter", "go to tab")
     hint("↑↓", "choose")
@@ -165,6 +172,7 @@ local function draw_footer(self, screen)
   end
   if not self.wide and not self.reading then hint("→", "read") end
   if row and can_type(row) then hint("r", "reply") end
+  if row and can_choose(row) then hint("r", "choose") end
   hint("enter", "go to tab")
   if self.full then
     hint("→←", "scroll")
@@ -260,10 +268,21 @@ local function draw_detail(self, screen, x, width, height)
   self.more = nil
   local page = detail_page(self, row, width, height)
   self.down_max = math.max(0, page.height - height)
-  if self.full ~= row.key then self.down = 0 end
+  if self.full ~= row.key and self.typing ~= "choice" then self.down = 0 end
   self.down = math.min(self.down, self.down_max)
   -- While a reply is typed its box stays in view, however little room there is.
   if self.typing == "reply" and page.box then self.down = math.max(0, page.box.y + page.box.h - height) end
+  self.room = height
+  -- A choice counts only once all of its prompt has been on screen.
+  local choosing = self.typing == "choice" and self.replying == row.key and page.box and self.choosing
+  local shape = table.concat({ width, height, page.height }, "x")
+  if choosing and choosing.shape ~= shape then
+    choosing.shape, choosing.read, choosing.seen, self.down = shape, 0, false, 0
+  end
+  if choosing and self.down <= choosing.read then
+    choosing.read = math.max(choosing.read, self.down + height)
+    choosing.seen = choosing.read >= page.box.y + page.box.h - 1
+  end
   print_page(screen, page, x, 3, self.down, height)
   local function zone(y, h, run)
     local from, to = math.max(1, y - self.down), math.min(height, y + h - 1 - self.down)
@@ -271,8 +290,8 @@ local function draw_detail(self, screen, x, width, height)
   end
   if page.box then
     zone(page.box.y, page.box.h, function()
-      if self.typing ~= "reply" then
-        if can_type(row) then
+      if self.typing ~= "reply" and self.typing ~= "choice" then
+        if can_type(row) or can_choose(row) then
           reply(self)
         else
           jump(self)
@@ -312,6 +331,7 @@ local function draw(self, screen)
     screen:print(3, 1, look("bright", "bold")("WIP"))
     return draw_empty(screen)
   end
+  if self.typing == "choice" then self.reading = not self.wide end -- never choose what isn't shown
   draw_header(self, screen)
   local reading = self.reading and not self.wide
   -- Narrow screens are for thumbs, so an open agent has buttons there.
