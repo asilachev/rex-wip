@@ -22,7 +22,8 @@ and the owner took all of it. An agent chose these parts, and the owner can chan
 > shall we add support of codex, pi, gemini cli, opencode, etc ?
 
 Codex first (#6), then the others (#9). An agent is matched to its files only when that's certain;
-otherwise it shows what Rex knows.
+otherwise it shows what Rex knows. OpenCode and Gemini CLI don't tell Rex whether they work, so
+nothing is typed into them and their tabs aren't closed from the dashboard.
 
 ## 2026-12-27 · No demo setting
 
