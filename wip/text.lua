@@ -17,8 +17,19 @@ local function first_sentence(text)
   end
 end
 
--- "What this is. Next: what I need." becomes its two halves. Some recaps say
--- "Next I check…", and some put the second half in plain sentences.
+local NEXT = {
+  "; next[:,]%s*",
+  "%f[%a]Next is ",
+  "%f[%a]Next step is ",
+  "%f[%a]Next step: ",
+  "%f[%a][Yy]our next step is ",
+  "%f[%a][Tt]he next step is yours: ",
+  "%f[%a][Tt]he next step is ",
+}
+
+-- "What this is. Next: what I need." becomes its two halves. Some recaps say "Next I
+-- check…" or "Your next step is to…", some go on after a semicolon ("; next, …"), and
+-- some put the second half in plain sentences.
 local function split_recap(text)
   text = clean(text):gsub("%s*%(turn off recaps in /config%)%s*$", "")
   local from, to = text:find("%f[%a]Next[:,]%s*")
@@ -26,8 +37,13 @@ local function split_recap(text)
     from = text:find("%f[%a]Next I ")
     to = from and from + 4
   end
+  for _, start in ipairs(NEXT) do
+    if from then break end
+    from, to = text:find(start)
+  end
   if not from then return text, nil end
   local ask = text:sub(to + 1)
+  ask = ask:gsub("^to ", "")
   return clean(text:sub(1, from - 1)), ask:sub(1, 1):upper() .. ask:sub(2)
 end
 
