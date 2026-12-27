@@ -3,6 +3,7 @@ local config = require("wip.config")
 local text = require("wip.text")
 local message = require("wip.message")
 local asks = require("wip.asks")
+local trouble = require("wip.trouble")
 
 local shared, MACHINES, STALE = config.shared, config.MACHINES, config.STALE
 local clean, shorten, first_sentence, age, long_age, decode =
@@ -21,6 +22,27 @@ local function recap_args(rows, claude)
   return args
 end
 
+-- One line of Claude Code's own files. It fails when the line isn't what it used to be.
+local function read_record(c, kind, data)
+  if kind == "session" then
+    local id = assert(type(data.sessionId) == "string" and data.sessionId)
+    if c.session ~= id then -- after /clear, for example
+      c.fresh, c.size, c.now, c.known, c.odd = c.session ~= nil, nil, nil, nil, nil
+    end
+    c.name, c.session, c.found = data.name, id, true
+    c.prompted = (tonumber(data.promptedAt) or 0) / 1000
+  elseif kind == "recap" then
+    c.what, c.ask = read_recap(assert(data.content))
+    c.recapped = data.timestamp and rex.time.parse(data.timestamp) or 0
+  elseif kind == "prompt" then
+    c.prompt = clean(data.lastPrompt)
+  elseif kind == "said" then
+    assert(type(data.message) == "table" and type(data.message.content) == "table")
+    c.question, c.said = read_message(data)
+    c.said_at = data.timestamp and rex.time.parse(data.timestamp) or nil
+  end
+end
+
 -- Adds what Claude Code recorded: name, folder, last recap, last prompt.
 local function read_recaps(machine, rows, text)
   local live = {}
@@ -28,6 +50,10 @@ local function read_recaps(machine, rows, text)
     if row.pid > 0 then live[tostring(row.pid)] = machine.claude[tostring(row.pid)] or {} end
   end
   machine.claude = live
+  for _, c in pairs(live) do
+    c.found, c.elsewhere = nil, nil
+  end
+  local odd = {}
   for id, kind, value in text:gmatch("(%d+)\t(%a+)\t([^\n]*)\n") do
     local c = live[id]
     if c and kind == "size" then
@@ -38,24 +64,24 @@ local function read_recaps(machine, rows, text)
       c.folder = value ~= "" and clean(value) or nil
     elseif c and kind == "cwd" then
       c.now = value
+    elseif c and kind == "elsewhere" then
+      c.elsewhere = true
     elseif c and kind == "acted" then
       c.acted = rex.time.parse(value)
+      if c.acted then c.known, c.fresh = true, nil end
     elseif c then
+      -- One agent's odd line doesn't take the others down with it.
       local data = decode(value)
-      if data and kind == "session" then
-        if c.session ~= data.sessionId then c.size, c.now = nil, nil end -- after /clear, for example
-        c.name, c.session = data.name, data.sessionId
-        c.prompted = (tonumber(data.promptedAt) or 0) / 1000
-      elseif data and kind == "recap" then
-        c.what, c.ask = read_recap(data.content)
-        c.recapped = data.timestamp and rex.time.parse(data.timestamp) or 0
-      elseif data and kind == "prompt" then
-        c.prompt = clean(data.lastPrompt)
-      elseif data and kind == "said" then
-        c.question, c.said = read_message(data)
-        c.said_at = data.timestamp and rex.time.parse(data.timestamp) or nil
+      local ok = data and pcall(read_record, c, kind, data)
+      if not ok and kind ~= "session" then
+        odd[c] = "yes"
+      elseif kind == "said" then
+        odd[c] = odd[c] or "no"
       end
     end
+  end
+  for c, answer in pairs(odd) do
+    c.odd = answer == "yes" or nil
   end
 end
 
@@ -143,7 +169,7 @@ local function rebuild()
     if a.updated ~= b.updated then return a.updated > b.updated end
     return a.key < b.key
   end)
-  shared.rows, shared.version = all, shared.version + 1
+  shared.rows, shared.version, shared.problem = all, shared.version + 1, trouble.worst()
   note_absence(all, now)
 end
 

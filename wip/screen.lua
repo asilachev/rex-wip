@@ -10,8 +10,8 @@ local details = require("wip.details")
 local control = require("wip.control")
 
 local shared, MACHINES = config.shared, config.MACHINES
-local CHAR, fit = text.CHAR, text.fit
-local COLORS, look = style.COLORS, style.look
+local CHAR, fit, flow = text.CHAR, text.fit, text.flow
+local COLORS, look, dress = style.COLORS, style.look, style.dress
 local can_type = agents.can_type
 local graph = cpu.graph
 local print_page = page.print_page
@@ -130,9 +130,11 @@ end
 local function draw_footer(self, screen)
   local width, y = screen.width, screen.height
   local note = shared.note and shared.note_until > rex.time.now() and shared.note
-  if shared.problem or note then
-    local bad = shared.problem or shared.note_bad
-    return screen:print(3, y, look(bad and "bad" or "done")(fit(shared.problem or note, width - 4)))
+  -- A problem can stay for long, so it lets short notices and what helps while typing through.
+  local problem = not self.typing and shared.problem
+  if note or problem then
+    local bad = not note or shared.note_bad
+    return screen:print(3, y, look(bad and "bad" or "done")(fit(note or problem, width - 4)))
   end
   local x, row = 3, current(self)
   -- A click on a shortcut does the same as its key.
@@ -281,6 +283,23 @@ local function draw_detail(self, screen, x, width, height)
   if page.more_y then zone(page.more_y, 1, function() further(self) end) end
 end
 
+-- Nothing to list: because nothing is open, or because it couldn't be read.
+local function draw_empty(screen)
+  local problems, y = { shared.problem }, 3
+  for _, machine in ipairs(MACHINES) do
+    if machine.problem then problems[#problems + 1] = machine.name .. " can't be read: " .. machine.problem end
+  end
+  for _, problem in ipairs(problems) do
+    for _, words in ipairs((flow(problem, screen.width - 4))) do
+      screen:print(3, y, unpack(dress(words, "bad")))
+      y = y + 1
+    end
+  end
+  if y == 3 then
+    screen:print(3, 3, look("faint")(shared.loaded and "No tabs are open." or "Looking for agents…"))
+  end
+end
+
 local function draw(self, screen)
   local width, height = screen.width, screen.height
   self.wide, self.narrow, self.zones = width >= 100, width < 60, {}
@@ -291,7 +310,7 @@ local function draw(self, screen)
   end
   if #self.all == 0 then
     screen:print(3, 1, look("bright", "bold")("WIP"))
-    return screen:print(3, 3, look("faint")(shared.loaded and "No tabs are open." or "Looking for agents…"))
+    return draw_empty(screen)
   end
   draw_header(self, screen)
   local reading = self.reading and not self.wide

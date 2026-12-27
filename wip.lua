@@ -4,6 +4,17 @@
 -- Rex says which agents exist and whether they're working. Claude Code's own
 -- recaps and messages say what each one is for and what it asks. A list on the
 -- left sorts them by what needs you; the right side shows the selected one.
+local needs = require("wip.needs")
+local problem = needs.problem(rex)
+if problem then
+  -- Say it in the dashboard, or in the server's log when there can't be one.
+  if not rex.block_type then error(problem, 0) end
+  local Wip = rex.block_type { name = "asilachev.wip.dashboard", title = "WIP" }
+  function Wip.draw(_, screen) needs.print_text(screen, problem) end
+  Wip.options = { float = "boolean?" }
+  return
+end
+
 local config = require("wip.config")
 local text = require("wip.text")
 local agents = require("wip.agents")

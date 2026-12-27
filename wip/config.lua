@@ -1,7 +1,26 @@
 -- The plugin's settings, and what its modules share.
+local settings = require("wip.settings")
 local M = {}
 
-M.settings = type(rex.settings) == "table" and rex.settings or {}
+-- Every setting and its kind, or a list of kinds. A name that isn't here is reported.
+local KNOWN = {
+  dir = "string",
+  name = "string",
+  remotes = "table",
+  refresh_seconds = "number",
+  remote_refresh_seconds = "number",
+  stale_days = "number",
+  theme = { "string", "table" },
+  theme_background = "boolean",
+  colors = "table",
+  notify = { "boolean", '"all"' },
+  notify_text = "boolean",
+}
+-- Settings of earlier versions. They do nothing, and aren't a mistake.
+local OLD = { demo = true }
+
+M.settings, M.WRONG = settings.check(type(rex.settings) == "table" and rex.settings or {}, KNOWN, OLD)
+M.settings.dir = M.settings.dir or rex.fs.home_dir() .. "/.config/rex/rex-wip"
 M.FLAVOR = "asilachev.wip.dashboard"
 M.PLUGIN = "asilachev.wip"
 
@@ -61,7 +80,11 @@ else
         command = { "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", remote, "rex do -" },
       }
     end
-    M.MACHINES[#M.MACHINES + 1] = machine { name = remote.name, command = remote.command, remote = true, next = 0 }
+    if type(remote) == "table" and type(remote.name) == "string" and type(remote.command) == "table" then
+      M.MACHINES[#M.MACHINES + 1] = machine { name = remote.name, command = remote.command, remote = true, next = 0 }
+    else
+      M.WRONG[#M.WRONG + 1] = "In the Rex config, each of the remotes should be an SSH name"
+    end
   end
 end
 
