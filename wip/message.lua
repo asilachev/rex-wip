@@ -1,5 +1,6 @@
 -- An agent's last message: reading its Markdown, and laying it out with its tables and code.
 local text = require("wip.text")
+local asks = require("wip.asks").asks
 
 local clean, plain, first_sentence, flow, size_of = text.clean, text.plain, text.first_sentence, text.flow, text.size_of
 
@@ -52,18 +53,26 @@ local function read_message(data)
   while lines[#lines] == "" do
     lines[#lines] = nil
   end
-  local question, at
+  -- A real question wins over a request that has no question mark.
+  local question, at, marked
   for i = math.max(1, #lines - 3), #lines do
     local rest = type(lines[i]) == "string" and lines[i] or nil
     while rest and rest ~= "" do
       local sentence
       sentence, rest = first_sentence(rest)
-      if plain(sentence):match("%?[\"')]*$") then
-        question, at = sentence, i
+      local mark = plain(sentence):match("%?[\"')]*$") ~= nil
+      if mark or not marked and asks(sentence) then
+        question, at, marked = sentence, i, mark
       end
     end
   end
-  if question then
+  local lead = question and not marked and (plain(question):match(":$") or plain(question):match("%f[%a]you$"))
+  if lead then
+    -- "Waiting for you:" says little without the first thing after it. The message
+    -- needs it to make sense, so it stays there too.
+    local after = lines[at + 1] == "" and lines[at + 2] or lines[at + 1]
+    if type(after) == "string" then question = question .. " " .. after:gsub("^•%s*", "") end
+  elseif question then
     local a, b = lines[at]:find(question, 1, true)
     if a then
       local left = clean(lines[at]:sub(1, a - 1) .. " " .. lines[at]:sub(b + 1))
@@ -73,12 +82,20 @@ local function read_message(data)
         lines[at] = left
       end
     end
+    while lines[#lines] == "" do
+      lines[#lines] = nil
+    end
+  end
+  if question then
     question = clean((question:gsub("^•%s*", ""):gsub("^%d+%.%s+", "")))
     -- A mark that opened or closed outside the sentence would swallow the rest.
     local _, stars = question:gsub("%*%*", "")
     if stars % 2 == 1 then question = question:gsub("%*%*", "") end
-    while lines[#lines] == "" do
-      lines[#lines] = nil
+  else
+    -- "! command" is what you type in Claude Code to run something yourself.
+    for i = math.max(1, #lines - 3), #lines do
+      local command = type(lines[i]) == "table" and lines[i].code and (lines[i].code[1] or ""):match("^%s*(! .+)")
+      if command then question = "Run `" .. clean(command) .. "`" end
     end
   end
   return question, lines
