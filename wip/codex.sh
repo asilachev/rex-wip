@@ -7,14 +7,26 @@ root=${CODEX_HOME:-$HOME/.codex}
 head_of() { head -c 4000 "$1" 2>/dev/null | head -n 1; }
 cwd_of() { head_of "$1" | sed -n 's/^{[^{]*"type":"session_meta".*[{,]"cwd":"\([^"\\]*\)".*/\1/p'; }
 
-# Codex titles the terminal "NAME | FOLDER", with "..." where it cuts either, and keeps the names
-# in an index. These are the sessions that fit $title. Old ones are compressed (.jsonl.zst), so
-# they don't count.
+# Title items are configurable (#26). A name may itself contain " | ".
+# Match a run of whole items and use only the remaining ones as projects.
 named() {
-  folder=${title##* | }
-  [ "$folder" != "$title" ] && [ -f "$root/session_index.jsonl" ] || return
-  NAME=${title% | *} awk '
-    BEGIN { want = ENVIRON["NAME"]; if (want ~ /\.\.\.$/) cut = substr(want, 1, length(want) - 3) }
+  [ "$title" != "${title##* | }" ] && [ -f "$root/session_index.jsonl" ] || return
+  TITLE=$title awk '
+    function candidates(id, name,    i, j, k, text, cut) {
+      for (i = 1; i <= n; i++) {
+        text = fields[i]
+        for (j = i; j <= n; j++) {
+          cut = text ~ /\.\.\.$/ ? substr(text, 1, length(text) - 3) : ""
+          if (text == name || cut != "" && index(name, cut) == 1) {
+            printf "%s", id
+            for (k = 1; k <= n; k++) if (k < i || k > j) printf "\t%s", fields[k]
+            print ""
+          }
+          if (index(name, text " | ") != 1) break
+          text = text " | " fields[j + 1]
+        }
+      }
+    }
     match($0, /"id":"[0-9A-Za-z-]+"/) {
       id = substr($0, RSTART + 6, RLENGTH - 7)
       if (!match($0, /"thread_name":"([^"\\]|\\.)*"/)) next
@@ -23,18 +35,32 @@ named() {
       gsub(/ +/, " ", name); sub(/^ /, "", name); sub(/ $/, "", name)
       names[id] = name # a renamed session is there twice, and the last one counts
     }
-    END { for (id in names) if (names[id] == want || cut != "" && index(names[id], cut) == 1) print id }
-  ' "$root/session_index.jsonl" | while read -r id; do
+    END {
+      n = split(ENVIRON["TITLE"], fields, / \| /)
+      for (id in names) candidates(id, names[id])
+    }
+  ' "$root/session_index.jsonl" | while IFS="$tab" read -r id projects; do
+    [ -n "$projects" ] || continue
     for f in "$root"/sessions/*/*/*/rollout-*-"$id".jsonl; do
       [ -f "$f" ] || continue
-      # The folder is the project, which can be above the one Codex works in.
-      case $folder in
-        *...) case $(cwd_of "$f")/ in */"${folder%...}"*) echo "$f" ;; esac ;;
-        *) case $(cwd_of "$f")/ in */"$folder"/*) echo "$f" ;; esac ;;
-      esac
+      fits_project "$(cwd_of "$f")" "$projects" && echo "$f"
     done
-  done
+  done | sort -u
 }
+
+# A project may be above the working folder. Split only at tabs and keep
+# glob characters in project names literal.
+fits_project() (
+  IFS=$tab
+  set -f
+  for folder in $2; do
+    case $folder in
+      *...) case $1/ in */"${folder%...}"*) return 0 ;; esac ;;
+      *) case $1/ in */"$folder"/*) return 0 ;; esac ;;
+    esac
+  done
+  return 1
+)
 
 # The sessions that some processes have open, without those of subagents.
 sessions_in() {
