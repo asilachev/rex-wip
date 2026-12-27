@@ -65,7 +65,7 @@ docker run --rm -v "$PWD":/r:ro -w /r debian:stable-slim sh -c \
 | `wip/gather.lua`, `wip/collect.sh`, `wip/cpu.sh` | What runs on each machine |
 | `init.example.lua` | The setup code, the same as in the README and on the landing page |
 | `scripts/` | The commands above, and `demo.lua`, the made-up agents |
-| `test/run.lua` | The tests, with just enough of Rex faked |
+| `test/` | The tests, a `NAME_test.lua` for each area; `support.lua` fakes just enough of Rex |
 | `site/` | The landing page: plain HTML and CSS, no build |
 | `docs/` | Design, decisions and the README's images |
 
