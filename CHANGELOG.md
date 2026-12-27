@@ -3,7 +3,7 @@
 Versions follow [semantic versioning](https://semver.org). While Rex's Lua blocks are
 experimental, versions stay below 1.0.
 
-## 0.2.0 · unreleased
+## 0.2.0 · 2026-12-27
 
 ### Added
 
@@ -15,7 +15,8 @@ experimental, versions stay below 1.0.
 - Seven themes: `theme` picks one, or one for each appearance, and `theme_background` paints its
   background (#1).
 - Codex agents show their folder, branch, last message and question, and are sorted by what needs
-  you (#6).
+  you (#6). So do Pi, Crush, OpenCode and Gemini CLI, as far as each one's files allow (#9). The
+  README has a table of what works with which.
 - The dashboard says when it can't read Claude Code's files or Rex, and names a wrong setting (#5).
 - [`docs/settings.md`](docs/settings.md) explains every setting, with examples.
 
