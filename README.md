@@ -166,7 +166,7 @@ rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
 
 ## Development
 
-`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `tabs.lua`, `collect.sh`, `codex.sh` and `cpu.sh` are also what runs on your other machines, sent over SSH each time.
+`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `tabs.lua`, `collect.sh`, `cpu.sh`, `common.sh` and the script of each agent in `readers.lua` are also what runs on your other machines, sent over SSH each time. `readers.lua` says how to add an agent.
 
 ```sh
 scripts/check.sh   # lint and tests, the same as CI

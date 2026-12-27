@@ -1,6 +1,7 @@
 -- What each agent is for, what it needs and which group it belongs in.
 local config = require("wip.config")
 local gather = require("wip.gather")
+local readers = require("wip.readers")
 local text = require("wip.text")
 local message = require("wip.message")
 local asks = require("wip.asks")
@@ -18,7 +19,7 @@ local function read_so_far(c) return c and c.size and c.size .. ":" .. (c.now or
 local function recap_args(rows, claude)
   local args = {}
   for _, row in ipairs(rows) do
-    if row.pid > 0 and not gather.is_codex(row) then
+    if row.pid > 0 and not gather.reader_of(row, readers.LIST) then
       args[#args + 1] = row.pid .. ":" .. read_so_far(claude[tostring(row.pid)])
     end
   end

@@ -37,8 +37,9 @@ it, so Claude Code, Codex and any other agent read the same rules.
   any doubt, and compares again on the agent's machine right before the key.
 - **Only `x` and then `y` closes a tab,** and only a quiet one that didn't change since the question.
   `tabs.lua` checks that on its machine right before closing.
-- **Nothing to install on other machines.** `gather.lua`, `prompt.lua`, `tabs.lua`, `collect.sh`,
-  `codex.sh` and `cpu.sh` are sent over SSH each time, so they use only what a plain macOS or Linux has.
+- **Nothing to install on other machines.** `gather.lua`, `prompt.lua`, `tabs.lua`, `cpu.sh`,
+  `collect.sh`, `common.sh` and the scripts in `readers.lua` are sent over SSH each time, so they use
+  only what a plain macOS or Linux has.
 - **`~/.local/state/rex-wip.json` keeps loading** after every change (Core → Code).
 - **Text from agents is data.** It's shown, never run.
 
@@ -68,7 +69,8 @@ docker run --rm -v "$PWD":/r:ro -w /r debian:stable-slim sh -c \
 | `wip.lua` | The block: its timers, mouse, paste and the `agents` method |
 | `wip/` | A module for each job. `config` has the settings and what the others share (a new setting needs its line in `KNOWN`, in `docs/settings.md` and in the README), `trouble` says what can't be read, `scan` reads the machines, `agents` sorts them, `asks` tells whether a sentence asks something of you, `control` and `actions` handle keys, `closing` says which tabs may be closed, `screen` draws with `list`, `details` and `page`, `notify` decides what to announce and `announce` sends it |
 | `wip/themes/` | A file of colours for each theme. `wip/theme.lua` picks one from the settings and mixes the backgrounds |
-| `wip/gather.lua`, `wip/prompt.lua`, `wip/tabs.lua`, `wip/collect.sh`, `wip/codex.sh`, `wip/cpu.sh` | What runs on each machine. `collect.sh` reads Claude Code's files and `codex.sh` Codex's |
+| `wip/readers.lua` | The agents besides Claude Code whose files can be read, and how to add one |
+| `wip/gather.lua`, `wip/prompt.lua`, `wip/tabs.lua`, `wip/*.sh` | What runs on each machine. `collect.sh` reads Claude Code's files, `cpu.sh` the load, and `codex.sh` Codex's files, with `common.sh` in front |
 | `init.example.lua` | The setup code, the same as in the README and on the landing page |
 | `scripts/` | The commands above, and `demo.lua`, the made-up agents |
 | `test/` | The tests, a `NAME_test.lua` for each area; `support.lua` fakes just enough of Rex |

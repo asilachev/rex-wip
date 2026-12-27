@@ -6,7 +6,7 @@ local prompt = require("wip.prompt")
 local tabs = require("wip.tabs")
 local text = require("wip.text")
 local agents = require("wip.agents")
-local codex = require("wip.codex")
+local readers = require("wip.readers")
 local memory = require("wip.memory")
 local cpu = require("wip.cpu")
 local remote = require("wip.remote")
@@ -59,13 +59,18 @@ local function scan()
       end
     end
     read_recaps(here, rows, recorded)
-    local asked = gather.codex_args(rows, here.claude)
-    if #asked > 0 then
-      local r, problem = rex.exec({ "/bin/sh", settings.dir .. "/wip/codex.sh", unpack(asked) }, { timeout = 20 })
-      if r and r.ok then
-        codex.read(here, rows, r.stdout)
-      else
-        failed = ("Can't read Codex's files on %s: %s"):format(here.name, clean(problem or r.stderr))
+    for _, reader in ipairs(readers.LIST) do
+      local argv = { "/bin/sh", "-c", readers.common() .. readers.code(reader), "sh" }
+      for _, arg in ipairs(gather.reader_args(reader, rows, here.claude)) do
+        argv[#argv + 1] = arg
+      end
+      if #argv > 4 then
+        local r, problem = rex.exec(argv, { timeout = 20 })
+        if r and r.ok then
+          readers.read(reader, here, rows, r.stdout)
+        else
+          failed = ("Can't read %s's files on %s: %s"):format(reader.name, here.name, clean(problem or r.stderr))
+        end
       end
     end
     trouble.look(here, rows, blind, now)
@@ -84,16 +89,22 @@ prompt.attach(gather, rows)
 tabs.attach(gather, rows)
 local argv = { "/bin/sh", "-c", data.collect, "sh" }
 for _, row in ipairs(rows) do
-  if row.pid > 0 and not gather.is_codex(row) then argv[#argv + 1] = row.pid .. ":" .. (data.sizes[tostring(row.pid)] or "") end
+  if row.pid > 0 and not gather.reader_of(row, data.readers) then
+    argv[#argv + 1] = row.pid .. ":" .. (data.sizes[tostring(row.pid)] or "")
+  end
 end
 local r = #argv > 4 and rex.exec(argv, { timeout = 15 })
-argv = { "/bin/sh", "-c", data.codex, "sh" }
-for _, arg in ipairs(gather.codex_args(rows, data.known)) do argv[#argv + 1] = arg end
-local x = #argv > 4 and rex.exec(argv, { timeout = 15 })
+local printed = { none = "" }
+for _, reader in ipairs(data.readers) do
+  argv = { "/bin/sh", "-c", data.common .. reader.code, "sh" }
+  for _, arg in ipairs(gather.reader_args(reader, rows, data.known)) do argv[#argv + 1] = arg end
+  local x = #argv > 4 and rex.exec(argv, { timeout = 15 })
+  printed[reader.app] = x and x.ok and x.stdout or nil
+end
 local c = rex.exec({ "/bin/sh", "-c", data.cpu }, { timeout = 10 })
 print(rex.json.encode{
   rows = rows, front = front, sessions = sessions, blind = blind, recaps = r and r.stdout or "",
-  codex = x and x.ok and x.stdout or nil, cpu = c and c.stdout or "",
+  printed = printed, cpu = c and c.stdout or "",
 })
 ]]
 
@@ -101,7 +112,6 @@ local function scan_remote(machine)
   machine.busy, machine.asked = true, rex.time.now()
   machine.collect = machine.collect or read_file("collect.sh")
   machine.cpu_script = machine.cpu_script or read_file("cpu.sh")
-  machine.codex_script = machine.codex_script or read_file("codex.sh")
   local sizes, known = { none = "" }, { none = {} }
   for pid, c in pairs(machine.claude) do
     sizes[pid] = agents.read_so_far(c)
@@ -109,7 +119,8 @@ local function scan_remote(machine)
   end
   local data = {
     collect = machine.collect,
-    codex = machine.codex_script,
+    common = readers.common(),
+    readers = readers.to_send(),
     cpu = machine.cpu_script,
     sizes = sizes,
     known = known,
@@ -123,7 +134,10 @@ local function scan_remote(machine)
       local ok, bad = pcall(function()
         machine.front, machine.sessions = answer.front or {}, answer.sessions
         read_recaps(machine, answer.rows, answer.recaps)
-        if answer.codex then codex.read(machine, answer.rows, answer.codex) end
+        for _, reader in ipairs(readers.LIST) do
+          local printed = (answer.printed or {})[reader.app]
+          if printed then readers.read(reader, machine, answer.rows, printed) end
+        end
         trouble.look(machine, answer.rows, answer.blind, now)
         cpu.read_cpu(machine, answer.cpu or "")
         publish(machine, answer.rows, now)

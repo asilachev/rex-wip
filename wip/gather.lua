@@ -194,25 +194,36 @@ function gather.agents(attach)
   return rows, front, visible, #sessions.sessions, asked > 0 and answered == 0
 end
 
-function gather.is_codex(row) return row.app == "codex" and row.pid > 0 end
+-- The reader of an agent's files, if it isn't Claude Code or unknown.
+function gather.reader_of(row, readers)
+  for _, reader in ipairs(row.pid > 0 and readers or {}) do
+    if reader.app == row.app then return reader end
+  end
+end
 
--- Codex's title without what it puts in front while it works or waits: "⠙ " and "[ ! ] Action
--- Required | ". The rest names its session.
-local function codex_title(row)
+-- An agent's title without what Codex puts in front while it works or waits: "⠙ " and "[ ! ]
+-- Action Required | ". The rest names its session.
+local function title_of(row)
   return (row.title:gsub("^\226[\160-\163][\128-\191] ", ""):gsub("^%[ . %] Action Required | ", ""))
 end
 
--- Changes whenever a Codex agent may have moved to another session.
-function gather.codex_mark(row) return codex_title(row) .. "\t" .. tostring(row.updated_at) end
+-- Changes whenever an agent may have moved to another session.
+function gather.mark(row) return title_of(row) .. "\t" .. tostring(row.updated_at) end
 
--- The arguments for codex.sh, from what's known of each process: { size, file, mark }.
-function gather.codex_args(rows, known)
+-- The arguments for a reader's script, from what's known of each process: { size, file, mark }.
+-- readers.lua says what they are.
+function gather.reader_args(reader, rows, known)
   local args = {}
   for _, row in ipairs(rows) do
-    if gather.is_codex(row) then
+    if gather.reader_of(row, { reader }) then
       local c = known[tostring(row.pid)] or {}
-      local look = c.mark ~= gather.codex_mark(row) and "1" or "0"
-      args[#args + 1] = table.concat({ row.pid, c.size or "", look, c.file or "", codex_title(row) }, "\t")
+      local look = c.mark ~= gather.mark(row) and "1" or "0"
+      local cwd = tostring(row.cwd or "")
+      if cwd:find("%c") then cwd = "" end
+      args[#args + 1] = table.concat(
+        { row.pid, c.size or "", look, c.file or "", row.state or "", row.updated_at or "", cwd, title_of(row) },
+        "\t"
+      )
     end
   end
   return args
