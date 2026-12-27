@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>rex-wip: know what every agent needs</title>
+    <meta name="description" content="A dashboard for the coding agents you run in Rex. The ones waiting for you come first, and you can answer them without switching tabs.">
+    <meta name="theme-color" content="#3a5cf4">
+    <meta name="color-scheme" content="dark">
+    <link rel="canonical" href="https://asilachev.github.io/rex-wip/">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://asilachev.github.io/rex-wip/">
+    <meta property="og:title" content="rex-wip: know what every agent needs">
+    <meta property="og:description" content="A dashboard for the coding agents you run in Rex. The ones waiting for you come first, and you can answer them without switching tabs.">
+    <meta property="og:image" content="https://asilachev.github.io/rex-wip/og.png">
+    <meta property="og:image:alt" content="The dashboard: a list of agents sorted by what needs you, with one agent's details on the right">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preload" href="fonts/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+    <script src="copy.js" defer></script>
+  </head>
+  <body>
+    <header class="hero">
+      <nav class="wrap nav" aria-label="Main">
+        <a class="wordmark" href="#main" aria-label="rex-wip"><span>rex</span><i></i><b>wip</b></a>
+        <ul>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#keys">Keys</a></li>
+          <li><a href="https://github.com/asilachev/rex-wip">GitHub</a></li>
+        </ul>
+      </nav>
+      <div class="wrap intro" id="main">
+        <h1>Know what every agent needs.</h1>
+        <div class="offer">
+          <p>A dashboard for the coding agents you run in <a href="https://www.superlogical.com/rex">Rex</a>. The ones waiting for you come first, and you can answer them without switching tabs.</p>
+          <div class="actions">
+            <a class="button solid" href="#install">Install</a>
+            <a class="button" href="https://github.com/asilachev/rex-wip">View on GitHub</a>
+          </div>
+        </div>
+      </div>
+      <picture class="stage">
+        <source media="(max-width: 719px)" srcset="images/narrow-list.png" width="776" height="940">
+        <img src="images/answer.png" width="2728" height="1372" alt="The dashboard. On the left, a list of agents, with five that need you at the top. On the right, the agent called search asks how many results a page should show, and the reply “20, and load more on scroll” is being typed.">
+      </picture>
+    </header>
+
+    <main>
+      <section class="wrap groups" id="how" aria-label="How agents are sorted">
+        <div>
+          <h2><i class="dot you"></i>5 need you</h2>
+          <p>It asked you something, wants a permission, or has a next step for you. These come first.</p>
+        </div>
+        <div>
+          <h2><i class="dot working"></i>4 are working</h2>
+          <p>Busy right now. The dot pulses until the agent stops, so you can leave it alone.</p>
+        </div>
+        <div>
+          <h2><i class="dot quiet"></i>7 are quiet</h2>
+          <p>Everything else, such as agents with no news for two days and tabs with no agent in them.</p>
+        </div>
+      </section>
+
+      <section class="reply">
+        <div class="reply-text">
+          <h2>Answer one, and the next one opens.</h2>
+          <p>Send your answer about page size to search, and the next agent that’s waiting opens, with its last message, its question and the cursor ready.</p>
+          <dl class="shortcuts">
+            <div><dt><kbd>r</kbd></dt><dd>write a reply</dd></div>
+            <div><dt><kbd>enter</kbd></dt><dd>send it and go on</dd></div>
+            <div><dt><kbd>tab</kbd></dt><dd>skip this one</dd></div>
+            <div><dt><kbd>esc</kbd></dt><dd>stop, and keep the draft</dd></div>
+          </dl>
+        </div>
+        <picture>
+          <source media="(max-width: 719px)" srcset="images/narrow.png" width="776" height="1012">
+          <img class="window" loading="lazy" src="images/next.png" width="1416" height="832" alt="The next agent’s details: its summary, its last message, the question it asks, and a box with the reply being typed.">
+        </picture>
+      </section>
+
+      <section class="wrap views" aria-label="Views">
+        <figure class="compact">
+          <div class="panel"><img class="window" loading="lazy" src="images/compact-list.png" width="1320" height="940" alt="The compact list: one line for each agent, in the groups Needs you, Working and Quiet."></div>
+          <figcaption>
+            <h2>Lots of agents? One line each.</h2>
+            <p>Press <kbd>c</kbd> to switch between three lines and one. Press <kbd>/</kbd> and the list narrows as you type, by tab, folder, branch, machine or any words in it.</p>
+          </figcaption>
+        </figure>
+        <figure class="narrow">
+          <div class="panel"><img class="window" loading="lazy" src="images/narrow.png" width="776" height="1012" alt="One agent’s details in a narrow pane, with a Back link at the top."></div>
+          <figcaption>
+            <h2>Fits a narrow pane.</h2>
+            <p>Below 100 columns, the list and the details take turns.</p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="wrap facts" aria-label="Good to know">
+        <div>
+          <h2>Reminds you what it was for</h2>
+          <p>Each agent has a summary, taken from Claude Code’s own recaps, next to the folder it started in and its git branch.</p>
+        </div>
+        <div>
+          <h2>Covers your other machines</h2>
+          <p>Add one by its SSH name and its agents join the same list. It needs Rex 1.0 or later, and nothing else to install.</p>
+        </div>
+        <div>
+          <h2>Keeps your data with you</h2>
+          <p>It reads Rex and the files in <code>~/.claude</code>. Nothing is sent anywhere, except between your machine and the ones you add.</p>
+        </div>
+      </section>
+
+      <section class="wrap split" id="install">
+        <div>
+          <h2>Three steps to install.</h2>
+          <p>You need Rex Server 1.1, which is a preview version for now. Its Lua blocks are experimental, so an update of Rex may break this.</p>
+        </div>
+        <ol class="steps">
+          <li>
+            <h3>1. Get the code</h3>
+            <div class="code"><pre tabindex="0"><code>git clone https://github.com/asilachev/rex-wip ~/.config/rex/rex-wip</code></pre></div>
+          </li>
+          <li>
+            <h3>2. Add it to ~/.config/rex/init.lua</h3>
+            <div class="code"><pre tabindex="0"><code>if rex.plugin then -- needs Rex Server 1.1
+  local dir = rex.fs.home_dir() .. "/.config/rex/rex-wip"
+  package.path = package.path .. ";" .. dir .. "/?.lua"
+  rex.plugin{ name = "asilachev.wip", module = "wip", settings = { dir = dir } }
+  require("wip.bindings"){ toggle = "ctrl+b>a", tab = "ctrl+b>shift+a" }
+end</code></pre></div>
+          </li>
+          <li>
+            <h3>3. Load it, then press ctrl+b and a</h3>
+            <div class="code"><pre tabindex="0"><code>rex config reload</code></pre></div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="wrap split" id="keys">
+        <div>
+          <h2>Keys you’ll use.</h2>
+          <p>The mouse works too: a click selects an agent, and a second click goes to its tab. The <a href="https://github.com/asilachev/rex-wip#keys">README</a> has the rest.</p>
+        </div>
+        <dl class="keys">
+          <div><dt><kbd>ctrl+b</kbd> <kbd>a</kbd></dt><dd>Show the dashboard over any tab, or hide it</dd></div>
+          <div><dt><kbd>ctrl+b</kbd> <kbd>shift+a</kbd></dt><dd>Go to the dashboard’s own tab</dd></div>
+          <div><dt><kbd>up</kbd> <kbd>down</kbd></dt><dd>Move through the list</dd></div>
+          <div><dt><kbd>enter</kbd></dt><dd>Go to the agent’s tab and pane</dd></div>
+          <div><dt><kbd>r</kbd></dt><dd>Write a reply</dd></div>
+          <div><dt><kbd>/</kbd></dt><dd>Filter as you type</dd></div>
+          <div><dt><kbd>c</kbd></dt><dd>Switch between the full and the compact list</dd></div>
+        </dl>
+      </section>
+
+      <section class="ending">
+        <div class="wrap">
+          <h2>Stop opening tabs to see who’s waiting.</h2>
+          <div class="actions">
+            <a class="button solid" href="#install">Install</a>
+            <a class="button" href="https://github.com/asilachev/rex-wip">View on GitHub</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <div>
+        <p class="wordmark" role="img" aria-label="rex-wip"><span>rex</span><i></i><b>wip</b></p>
+        <p>Free and open source, under the <a href="https://github.com/asilachev/rex-wip/blob/master/LICENSE">MIT licence</a>. An unofficial project, not made by the people behind Rex or Claude Code. The agents shown are made up.</p>
+      </div>
+      <a class="author" href="https://silachev.com/">silachev.com</a>
+    </footer>
+  </body>
+</html>

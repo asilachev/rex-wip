@@ -1,0 +1,39 @@
+name: Pages
+
+# The site (site/) on GitHub Pages. There is no build step, only a version added to the links of
+# the page's own files, because browsers and GitHub keep old copies of them for minutes.
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sed -i -E "s/(href|src|srcset)=\"([a-z/-]+\.(css|js|png|svg))\"/\1=\"\2?v=${GITHUB_SHA::8}\"/g" site/index.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

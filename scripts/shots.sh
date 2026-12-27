@@ -1,15 +1,16 @@
 #!/bin/sh
-# Makes the README's screenshots from demo mode, in a container with its own Rex
-# server, so nothing of yours can show up in them. Needs Docker, Chrome and the
-# JetBrains Mono Nerd Font. The parts images come from the design instead.
+# Makes the screenshots for the README and the site from demo mode, in a container
+# with its own Rex server, so nothing of yours can show up in them. Needs Docker,
+# Chrome and the JetBrains Mono Nerd Font. The parts images come from the design.
 set -eu
 cd "$(dirname "$0")/.."
 CHROME=${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}
-OUT=$PWD/docs/images
+DOCS=$PWD/docs/images
+SITE=$PWD/site/images
 work=$(mktemp -d)
 name=rex-wip-shots-$$
 trap 'docker rm -f "$name" >/dev/null 2>&1; rm -rf "$work"' EXIT
-mkdir -p "$OUT"
+mkdir -p "$DOCS" "$SITE"
 
 docker build -q -t rex-wip-shots - >/dev/null <<'IMAGE'
 FROM debian:stable-slim
@@ -49,9 +50,29 @@ key c
 size 46 40
 key right
 shot phone
+size 46 27
+shot narrow
+key left
+size 46 25
+shot narrow-list
+key c
+size 80 25
+key home
+key down
+key down
+shot compact-list
+key c
+size 168 37
+key r # the draft from before is still there
+shot answer
+size 86 22
+key enter
+sleep 1
+type_in "yes"
+shot next
 SCENES
 
-# render NAME COLUMNS ROWS: a cell is 8 by 18 pixels, with 10 around the grid.
+# render NAME COLUMNS ROWS FOLDER: a cell is 8 by 18 pixels, with 10 around the grid.
 render() {
   docker cp -q "$name:/root/$1.html" "$work/$1.txt"
   width=$(($2 * 8 + 20)) height=$(($3 * 18 + 20))
@@ -66,13 +87,18 @@ render() {
   } >"$work/$1.html"
   "$CHROME" --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
     --default-background-color=00000000 --user-data-dir="$work/chrome" \
-    --window-size="$width,$height" --screenshot="$OUT/$1.png" "file://$work/$1.html" >/dev/null 2>&1
-  got=$(sips -g pixelWidth -g pixelHeight "$OUT/$1.png" | awk '/pixel/ { printf "%s ", $2 }')
+    --window-size="$width,$height" --screenshot="$4/$1.png" "file://$work/$1.html" >/dev/null 2>&1
+  got=$(sips -g pixelWidth -g pixelHeight "$4/$1.png" | awk '/pixel/ { printf "%s ", $2 }')
   [ "$got" = "$((width * 2)) $((height * 2)) " ] || { echo "$1.png has the wrong size: $got" >&2; exit 1; }
 }
-render list 168 46
-render reply 168 46
-render compact 168 26
-render filter 168 26
-render phone 46 40
-echo "Screenshots are in docs/images."
+render list 168 46 "$DOCS"
+render reply 168 46 "$DOCS"
+render compact 168 26 "$DOCS"
+render filter 168 26 "$DOCS"
+render phone 46 40 "$DOCS"
+render answer 168 37 "$SITE"
+render next 86 22 "$SITE"
+render compact-list 80 25 "$SITE"
+render narrow 46 27 "$SITE"
+render narrow-list 46 25 "$SITE"
+echo "Screenshots are in docs/images and site/images."

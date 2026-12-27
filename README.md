@@ -1,6 +1,6 @@
 # rex-wip
 
-One dashboard for all the coding agents you have running in [Rex](https://www.superlogical.com/rex): what each one is doing, and which ones are waiting for you. You can answer them from there too.
+One dashboard for all the coding agents you have running in [Rex](https://www.superlogical.com/rex): what each one is doing, and which ones are waiting for you. You can answer them from there too. There's a tour on [its page](https://asilachev.github.io/rex-wip/).
 
 ![The dashboard: a list of agents sorted by what needs you, with one agent's details on the right](docs/images/list.png)
 
@@ -137,6 +137,8 @@ All of them are optional and go next to `dir`:
 scripts/check.sh   # lint and tests, the same as CI
 scripts/shots.sh   # the screenshots, from demo mode in a container
 ```
+
+`site/` is the landing page. It's plain HTML and CSS, and a push to `master` publishes it. Its fonts, Inter and Geist Mono, are under the SIL Open Font License (`site/fonts/OFL-*.txt`).
 
 After a change, `rex config reload` updates the dashboards that are open.
 
