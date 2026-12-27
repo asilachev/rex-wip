@@ -6,3 +6,7 @@ if rex.plugin then -- needs Rex Server 1.1
   -- Settings go next to dir, for example: theme = { light = "gruvbox-light", dark = "tokyo-night" }
   require("wip.bindings") { toggle = "ctrl+b>a", tab = "ctrl+b>shift+a" }
 end
+
+-- For notifications, also next to dir:
+--   notify = true, -- a system notification when an agent asks something or has a next step for you
+--   notify_text = false, -- only say who it is, not what it asks
