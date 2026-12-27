@@ -65,7 +65,7 @@ local function read(machine, rows, printed)
     elseif c and kind == "acted" then
       c.acted = rex.time.parse(value)
     elseif c and (kind == "prompt" or kind == "said") then
-      read_event(c, kind, value)
+      pcall(read_event, c, kind, value) -- one odd line doesn't take the others down with it
     end
   end
 end
