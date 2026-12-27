@@ -5,8 +5,11 @@ M.settings = type(rex.settings) == "table" and rex.settings or {}
 M.FLAVOR = "asilachev.wip.dashboard"
 M.PLUGIN = "asilachev.wip"
 
--- Demo mode shows made-up agents and never looks at real ones.
-M.demo = M.settings.demo and require("wip.demo") or nil
+-- Made-up agents, only while scripts/shots.sh takes the screenshots: it adds wip/demo.lua
+-- in its container. An installed dashboard has no such module.
+local found, demo = pcall(require, "wip.demo")
+if not found and not tostring(demo):find("not found", 1, true) then error(demo) end
+M.demo = found and demo or nil
 
 M.REFRESH = M.demo and 0.5 or tonumber(M.settings.refresh_seconds) or 5
 M.REMOTE_REFRESH = tonumber(M.settings.remote_refresh_seconds) or 10

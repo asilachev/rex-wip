@@ -1,5 +1,5 @@
 #!/bin/sh
-# Makes the screenshots for the README and the site from demo mode, in a container
+# Makes the screenshots for the README and the site from made-up agents (demo.lua), in a container
 # with its own Rex server, so nothing of yours can show up in them. Needs Docker,
 # Chrome and the JetBrains Mono Nerd Font. The parts images come from the design.
 set -eu
@@ -20,8 +20,8 @@ IMAGE
 docker run -d --name "$name" -e LC_ALL=C.UTF-8 rex-wip-shots sleep 300 >/dev/null
 docker exec "$name" mkdir -p /root/.config/rex
 docker cp -q . "$name:/root/.config/rex/rex-wip"
-sed 's/{ dir = dir }/{ dir = dir, demo = true }/' init.example.lua |
-  docker exec -i "$name" sh -c 'cat >/root/.config/rex/init.lua'
+docker cp -q init.example.lua "$name:/root/.config/rex/init.lua"
+docker cp -q scripts/demo.lua "$name:/root/.config/rex/rex-wip/wip/demo.lua"
 
 docker exec -i "$name" sh -s <<'SCENES'
 set -eu

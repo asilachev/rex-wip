@@ -26,7 +26,7 @@ local function wrap(text, size)
 end
 local now = 1000000
 rex = {
-  settings = {},
+  settings = { demo = true }, -- a setting of older versions
   text = { width = width, truncate = truncate, wrap = wrap },
   time = { now = function() return now end, parse = tonumber },
   tui = {
@@ -98,6 +98,9 @@ same(
 question, said = read("```sh\nif true; then\n    echo hi?\nfi\n```")
 same("a question in code isn't one", question, nil)
 same("code keeps its indents", drawn(message.message_lines(said, 40)), " if true; then\n     echo hi?\n fi")
+
+-- Settings
+same("an installed dashboard has no made-up agents", config.demo, nil)
 
 -- Groups
 local here = config.MACHINES[1]
