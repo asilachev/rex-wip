@@ -105,10 +105,53 @@ local function is_watched(session_id)
   return false
 end
 
--- One row per program that reports a status, in every session of this server.
+-- Whether a terminal that reports nothing to Rex runs the agent of a reader: by its process and
+-- the title that this process gave the terminal. The title tells it from a run without a screen
+-- (gemini -p), and from an editor with its name.
+local function runs(reader, front, title)
+  local owner = title and title.owner
+  if not reader.process or not front or not owner or owner.pid ~= front.pid then return false end
+  local named = false
+  for _, field in ipairs { "name", "argv0", "script" } do
+    local name = clean(front[field]):match("[^/]*$"):gsub("%.exe$", ""):gsub("%.js$", "")
+    named = named or name == reader.process
+  end
+  for _, pattern in ipairs(named and reader.titles or {}) do
+    if clean(title.title):find(pattern) then return true end
+  end
+  return false
+end
+
+-- A row for an agent that reports nothing to Rex, or nil. silent: whether it's at its prompt isn't
+-- certain, so nothing may be typed into it and its tab isn't closed.
+local function silent_agent(session_id, block_id, readers)
+  local p = ask(session_id, block_id, "process")
+  local front = p and p.foreground
+  if not front or SHELLS[clean(front.name)] then return nil end
+  local title = ask(session_id, block_id, "title")
+  for _, reader in ipairs(readers) do
+    if runs(reader, front, title) then
+      return {
+        key = block_id .. ":" .. front.pid,
+        pid = front.pid,
+        app = reader.app,
+        title = clean(title.title),
+        cwd = front.cwd,
+        msg = "",
+        silent = true,
+        background = {},
+        updated = 0,
+      }
+    end
+  end
+end
+
+-- One row per agent, in every session of this server: programs that report a status, and those
+-- that readers can tell without one. readers: as readers.lua sends them.
 -- Also which panes are in front, whether a dashboard is, how many sessions there are, and
 -- whether Rex answered none of the questions about what runs in them.
-function gather.agents(attach)
+function gather.agents(attach, readers)
+  readers = readers or {}
   local rows, front, visible = {}, {}, false
   local viewed, asked, answered = 0, 0, 0
   local sessions = assert(rex.call("session.list", {}))
@@ -150,7 +193,15 @@ function gather.agents(attach)
         local status = ask(session.session_id, b.block_id, "program_status")
         asked, answered = asked + 1, answered + (status and status.records and 1 or 0)
         local by_pid = {}
-        for _, r in ipairs(status and status.records or {}) do
+        local records = status and status.records or {}
+        local silent = #records == 0 and silent_agent(session.session_id, b.block_id, readers)
+        if silent then
+          silent.block_id, silent.session_id = b.block_id, session.session_id
+          silent.tab, silent.session = tabs[b.window_id], session_name
+          busy[b.window_id or ""] = true
+          rows[#rows + 1] = silent
+        end
+        for _, r in ipairs(records) do
           local pid = r.owner and r.owner.pid or 0
           local row = by_pid[pid]
           if not row then
@@ -167,6 +218,12 @@ function gather.agents(attach)
               background = {},
               updated = 0,
             }
+            if gather.reader_of(row, readers) then
+              local p = ask(session.session_id, b.block_id, "process")
+              for _, one in ipairs { p and p.foreground or {}, p and p.child or {} } do
+                if one.pid == pid then row.cwd = one.cwd end
+              end
+            end
             by_pid[pid] = row
             busy[b.window_id or ""] = true
             rows[#rows + 1] = row
@@ -194,25 +251,36 @@ function gather.agents(attach)
   return rows, front, visible, #sessions.sessions, asked > 0 and answered == 0
 end
 
-function gather.is_codex(row) return row.app == "codex" and row.pid > 0 end
+-- The reader of an agent's files, if it isn't Claude Code or unknown.
+function gather.reader_of(row, readers)
+  for _, reader in ipairs(row.pid > 0 and readers or {}) do
+    if reader.app == row.app then return reader end
+  end
+end
 
--- Codex's title without what it puts in front while it works or waits: "⠙ " and "[ ! ] Action
--- Required | ". The rest names its session.
-local function codex_title(row)
+-- An agent's title without what Codex puts in front while it works or waits: "⠙ " and "[ ! ]
+-- Action Required | ". The rest names its session.
+local function title_of(row)
   return (row.title:gsub("^\226[\160-\163][\128-\191] ", ""):gsub("^%[ . %] Action Required | ", ""))
 end
 
--- Changes whenever a Codex agent may have moved to another session.
-function gather.codex_mark(row) return codex_title(row) .. "\t" .. tostring(row.updated_at) end
+-- Changes whenever an agent may have moved to another session.
+function gather.mark(row) return title_of(row) .. "\t" .. tostring(row.updated_at) end
 
--- The arguments for codex.sh, from what's known of each process: { size, file, mark }.
-function gather.codex_args(rows, known)
+-- The arguments for a reader's script, from what's known of each process: { size, file, mark }.
+-- readers.lua says what they are.
+function gather.reader_args(reader, rows, known)
   local args = {}
   for _, row in ipairs(rows) do
-    if gather.is_codex(row) then
+    if gather.reader_of(row, { reader }) then
       local c = known[tostring(row.pid)] or {}
-      local look = c.mark ~= gather.codex_mark(row) and "1" or "0"
-      args[#args + 1] = table.concat({ row.pid, c.size or "", look, c.file or "", codex_title(row) }, "\t")
+      local look = c.mark ~= gather.mark(row) and "1" or "0"
+      local cwd = tostring(row.cwd or "")
+      if cwd:find("%c") then cwd = "" end
+      args[#args + 1] = table.concat(
+        { row.pid, c.size or "", look, c.file or "", row.state or "", row.updated_at or "", cwd, title_of(row) },
+        "\t"
+      )
     end
   end
   return args

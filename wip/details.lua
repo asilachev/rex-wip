@@ -131,7 +131,11 @@ local function detail_page(self, row, width, height, bare)
     end
     y = y + 1
     local all = message_lines(row.said, width)
-    local below = (label and #asks + 1 + gap or 0) + 1 + #field_rows + 2 + ((typing or choosing) and self.next_up and 1 or 0)
+    local below = (label and #asks + 1 + gap or 0)
+      + 1
+      + #field_rows
+      + 2
+      + ((typing or choosing) and self.next_up and 1 or 0)
     local limit = self.full == row.key and #all or math.max(3, height - below - y + 1)
     if #all > limit then
       while limit > 2 and #all[limit - 1] == 0 do
@@ -195,12 +199,9 @@ local function detail_page(self, row, width, height, bare)
     put(page, y + 1, 3, { look(kept and "soft" or "faint", nil, true)(hint) })
     put(page, y + 1, width - 2, { look("soft", "bold", true)("r") })
   else
-    put(
-      page,
-      y + 1,
-      3,
-      { look("text", nil, true)(fit("It wants a choice, not text. Answer it in its tab.", width - 11)) }
-    )
+    local why = row.stuck and "It wants a choice, not text. Answer it in its tab."
+      or "Reply in its tab: it may not be at its prompt."
+    put(page, y + 1, 3, { look("text", nil, true)(fit(why, width - 11)) })
     put(page, y + 1, width - 6, { look("soft", "bold", true)("enter") })
   end
   y = y + page.box.h

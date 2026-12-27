@@ -3,10 +3,12 @@
 local support = require("test.support")
 local same, drawn, now = support.same, support.drawn, support.now
 local gather = require("wip.gather")
-local codex = require("wip.codex")
+local readers = require("wip.readers")
 local agents = require("wip.agents")
 local config = require("wip.config")
 local message = require("wip.message")
+
+local codex = readers.LIST[1]
 
 local function run(command)
   local pipe = assert(io.popen(command))
@@ -53,9 +55,10 @@ local function item(at, kind, text)
   ) .. ('"content":[{"type":"text","text":"%s"}]}}}\n'):format(text)
 end
 
+local SCRIPT = ' sh -c "$(cat wip/common.sh wip/codex.sh)" sh '
 local function sh(pid, title, seen, look, file)
-  local arg = table.concat({ pid, seen or "", look or "1", file or "", title }, "\t")
-  return run("CODEX_HOME=" .. quote(home) .. " sh wip/codex.sh " .. quote(arg))
+  local arg = table.concat({ pid, seen or "", look or "1", file or "", "", "", "", title }, "\t")
+  return run("CODEX_HOME=" .. quote(home) .. SCRIPT .. quote(arg))
 end
 local function get(out, kind) return out:match("\t" .. kind .. "\t([^\n]*)\n") end
 local function matched(...)
@@ -92,11 +95,7 @@ local tree = sh(NONE, "Page it | paging-tree")
 same("a worktree goes by its repository's name", get(tree, "folder"), "shop")
 same("with its own branch", get(tree, "branch"), "paging")
 same("another format says nothing", sh(NONE, "Six | web-app"), "")
-same(
-  "nor does a missing folder",
-  run("CODEX_HOME=/nowhere sh wip/codex.sh " .. quote("9\t\t1\t\tA | b") .. " 2>&1"),
-  ""
-)
+same("nor does a missing folder", run("CODEX_HOME=/nowhere" .. SCRIPT .. quote("9\t\t1\t\t\t\t\tA | b") .. " 2>&1"), "")
 
 -- Which session, from the files a process has open. The stand-in's wrapper is the known process.
 if run("command -v ps") ~= "" and run("[ -d /proc/self/fd ] || command -v lsof; echo $?"):match("0%s*$") then
@@ -141,6 +140,7 @@ local out = sh(NONE, "Fix the login | api")
 same("the prompt", get(out, "prompt"), (item(10, "UserMessage", "Fix it"):gsub("\n", "")))
 same("the last message", get(out, "said"), (item(20, "AgentMessage", "Done. Shall I merge?"):gsub("\n", "")))
 same("the folder", get(out, "folder"), "api")
+same("the session", get(out, "session"), id_of(4))
 local size = get(out, "size")
 same("nothing new, nothing read", get(sh(NONE, "Fix the login | api", size, "0", file_of(4)), "size"), nil)
 local line = item(30, "UserMessage", "Yes")
@@ -181,8 +181,8 @@ local function row_after(title, printed, updated)
     updated_at = tostring(updated or now - 60),
     background = {},
   }
-  local args = gather.codex_args({ row }, here.claude)
-  codex.read(here, { row }, printed)
+  local args = gather.reader_args(codex, { row }, here.claude)
+  readers.read(codex, here, { row }, printed)
   agents.publish(here, { row }, now)
   agents.rebuild()
   return config.shared.rows[1], args[1]
@@ -191,7 +191,7 @@ here.claude = {}
 local FILE = "7\tfile\t/s/rollout-2026-01-02T03-04-05-" .. id_of(4) .. ".jsonl\n7\tfolder\tapi\n7\tbranch\tlogin\n"
 local ALL = FILE .. "7\tprompt\task\n7\tsaid\tfinal\n7\tacted\t" .. (now - 60) .. "\n7\tsize\t500\n"
 local row, arg = row_after("⠙ Fix the login | api", ALL)
-same("the spinner isn't part of the name", arg, "7\t\t1\t\tFix the login | api")
+same("the spinner isn't part of the name", arg, "7\t\t1\t\tdone\t" .. (now - 60) .. "\t\tFix the login | api")
 same("a Codex question needs you", row.group .. ": " .. row.needs, "needs: Shall I merge?")
 same("the summary is what it was asked for", row.summary, "Fix the login page")
 same("the message", drawn(message.message_lines(row.said, 40)), "Fixed.")
@@ -200,7 +200,11 @@ row, arg = row_after("[ ! ] Action Required | Fix the login | api", FILE)
 same(
   "a known session isn't searched for",
   arg,
-  "7\t500\t0\t/s/rollout-2026-01-02T03-04-05-" .. id_of(4) .. ".jsonl\tFix the login | api"
+  "7\t500\t0\t/s/rollout-2026-01-02T03-04-05-"
+    .. id_of(4)
+    .. ".jsonl\tdone\t"
+    .. (now - 60)
+    .. "\t\tFix the login | api"
 )
 same("and stays known", row.question, "Shall I merge?")
 row, arg = row_after("Fix the login | api", FILE .. "7\tprompt\tyes\n", now - 5)

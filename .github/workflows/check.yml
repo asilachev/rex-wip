@@ -11,5 +11,5 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1 lua-check shellcheck
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1 lua-check shellcheck sqlite3
       - run: LUA=lua5.1 scripts/check.sh

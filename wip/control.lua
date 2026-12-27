@@ -188,6 +188,9 @@ local function reply(self)
   if not row then return end
   if row.other then return shared.say("There's no agent in this tab.") end
   if can_choose(row) then return choose(self, row) end
+  if row.silent and not row.stuck then
+    return shared.say("This one doesn't tell Rex when it's at its prompt. Press enter to reply in its tab.")
+  end
   if row.stuck then return shared.say("This one wants a choice, not text. Press enter to answer it in its tab.") end
   self.typing, self.replying, self.reply_id = "reply", row.key, row.id
   self.field, self.full, self.down = editor.editor(shared.drafts[row.id]), nil, 0
