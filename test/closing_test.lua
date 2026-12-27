@@ -188,6 +188,11 @@ same(
   self.closing.question,
   "Close this tab? docs, left, tab 2. This closes too: top right: docs, bottom right: shell (hidden), node."
 )
+look.runs.srv = ""
+start(agent("docs", { tab = shared_tab, look = look }), agent("helper", helper))
+self.selected = "docs"
+press("x")
+same("a program without a name isn't called a shell", self.closing.question:match("%(hidden%), (.*)"), "something else.")
 helper.state = "working"
 start(agent("docs", { tab = shared_tab, look = look }), agent("helper", helper))
 self.selected = "docs"
