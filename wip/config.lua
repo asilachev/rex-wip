@@ -13,6 +13,9 @@ M.demo = found and demo or nil
 
 M.REFRESH = M.demo and 0.5 or tonumber(M.settings.refresh_seconds) or 5
 M.REMOTE_REFRESH = tonumber(M.settings.remote_refresh_seconds) or 10
+-- While no dashboard is open, and only when `notify` is on.
+M.AWAY_REFRESH = math.max(15, M.REFRESH)
+M.AWAY_REMOTE_REFRESH = math.max(60, M.REMOTE_REFRESH)
 M.STALE = (tonumber(M.settings.stale_days) or 2) * 86400
 
 -- What every open dashboard shows. A plugin timer fills it, because a block may

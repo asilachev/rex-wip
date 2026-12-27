@@ -84,6 +84,13 @@ same("without a change the match stays", matched(NONE, "Paging | web-app", "", "
 same("after one it's looked for again", matched(NONE, "web-app", "", "1", file_of(1)), nil)
 write(day .. "/rollout-2026-01-02T03-04-05-" .. id_of(6) .. ".jsonl", '{"kind":"something new"}\n')
 write(home .. "/session_index.jsonl", ('{"id":"%s","thread_name":"Six"}\n'):format(id_of(6)), "a")
+local git = "git -c user.name=a -c user.email=a@example.com -C " .. quote(home .. "/shop")
+run("git init -q " .. quote(home .. "/shop") .. " && " .. git .. " commit -q --allow-empty -m x")
+run(git .. " worktree add -q -b paging ../paging-tree 2>&1")
+start(9, "Page it", home .. "/paging-tree")
+local tree = sh(NONE, "Page it | paging-tree")
+same("a worktree goes by its repository's name", get(tree, "folder"), "shop")
+same("with its own branch", get(tree, "branch"), "paging")
 same("another format says nothing", sh(NONE, "Six | web-app"), "")
 same(
   "nor does a missing folder",
@@ -131,7 +138,7 @@ add(4, item(10, "UserMessage", "Fix it") .. item(20, "AgentMessage", "Done. Shal
 local out = sh(NONE, "Fix the login | api")
 same("the prompt", get(out, "prompt"), (item(10, "UserMessage", "Fix it"):gsub("\n", "")))
 same("the last message", get(out, "said"), (item(20, "AgentMessage", "Done. Shall I merge?"):gsub("\n", "")))
-same("the folder", get(out, "cwd"), "/work/api")
+same("the folder", get(out, "folder"), "api")
 local size = get(out, "size")
 same("nothing new, nothing read", get(sh(NONE, "Fix the login | api", size, "0", file_of(4)), "size"), nil)
 local line = item(30, "UserMessage", "Yes")
@@ -179,7 +186,7 @@ local function row_after(title, printed, updated)
   return config.shared.rows[1], args[1]
 end
 here.claude = {}
-local FILE = "7\tfile\t/s/rollout-2026-01-02T03-04-05-" .. id_of(4) .. ".jsonl\n7\tcwd\t/work/api\n7\tbranch\tlogin\n"
+local FILE = "7\tfile\t/s/rollout-2026-01-02T03-04-05-" .. id_of(4) .. ".jsonl\n7\tfolder\tapi\n7\tbranch\tlogin\n"
 local ALL = FILE .. "7\tprompt\task\n7\tsaid\tfinal\n7\tacted\t" .. (now - 60) .. "\n7\tsize\t500\n"
 local row, arg = row_after("⠙ Fix the login | api", ALL)
 same("the spinner isn't part of the name", arg, "7\t\t1\t\tFix the login | api")

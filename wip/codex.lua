@@ -58,8 +58,8 @@ local function read(machine, rows, printed)
     local c = found[pid]
     if c and kind == "size" then
       c.size = value
-    elseif c and kind == "cwd" then
-      c.cwd = value
+    elseif c and kind == "folder" then
+      c.folder = clean(value)
     elseif c and kind == "branch" then
       c.branch = value ~= "" and clean(value) or nil
     elseif c and kind == "acted" then

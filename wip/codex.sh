@@ -100,7 +100,16 @@ for arg; do
   dir=$(cwd_of "$file")
   [ -n "$dir" ] || continue # not a format this knows
   printf '%s\tfile\t%s\n' "$pid" "$file"
-  printf '%s\tcwd\t%s\n' "$pid" "$dir"
+  # A git worktree goes by its repository's name, as in collect.sh.
+  name=$dir
+  case $(git -C "$dir" rev-parse --git-dir 2>/dev/null) in
+    */worktrees/*)
+      name=$(git -C "$dir" rev-parse --git-common-dir)
+      case ${name##*/} in .*) name=${name%/*} ;; *) name=${name%.git} ;; esac
+      ;;
+  esac
+  name=${name%/}
+  printf '%s\tfolder\t%s\n' "$pid" "${name##*/}"
   printf '%s\tbranch\t%s\n' "$pid" "$(GIT_OPTIONAL_LOCKS=0 git -C "$dir" symbolic-ref --short -q HEAD 2>/dev/null)"
   size=$(wc -c <"$file" | tr -d ' ')
   [ "$size" = "$seen" ] && continue

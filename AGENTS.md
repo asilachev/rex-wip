@@ -61,7 +61,8 @@ docker run --rm -v "$PWD":/r:ro -w /r debian:stable-slim sh -c \
 | Path | Contains |
 | --- | --- |
 | `wip.lua` | The block: its timers, mouse, paste and the `agents` method |
-| `wip/` | A module for each job. `config` has the settings and what the others share, `scan` reads the machines, `agents` sorts them, `asks` tells whether a sentence asks something of you, `control` and `actions` handle keys, `screen` draws with `list`, `details` and `page` |
+| `wip/` | A module for each job. `config` has the settings and what the others share, `scan` reads the machines, `agents` sorts them, `asks` tells whether a sentence asks something of you, `control` and `actions` handle keys, `screen` draws with `list`, `details` and `page`, `notify` decides what to announce and `announce` sends it |
+| `wip/themes/` | A file of colours for each theme. `wip/theme.lua` picks one from the settings and mixes the backgrounds |
 | `wip/gather.lua`, `wip/collect.sh`, `wip/codex.sh`, `wip/cpu.sh` | What runs on each machine. `collect.sh` reads Claude Code's files and `codex.sh` Codex's |
 | `init.example.lua` | The setup code, the same as in the README and on the landing page |
 | `scripts/` | The commands above, and `demo.lua`, the made-up agents |
