@@ -119,7 +119,28 @@ All of them are optional and go next to `dir`:
 | `stale_days` | `2` | After how many days without news an agent counts as quiet |
 | `notify` | `false` | `true` sends a [notification](#notifications) when an agent starts to need you, `"all"` also when it's blocked or failed |
 | `notify_text` | `true` | `false` keeps what the agent asks out of the notification |
-| `colors` | Nord | Any of the names in [`wip/style.lua`](wip/style.lua), for example `{ card = "#1b1e26" }` |
+| `theme` | `"nord"` | The colours: a [theme](#themes), or one for each appearance of the app |
+| `theme_background` | `false` | `true` paints the theme's own background instead of leaving Rex's |
+| `colors` | none | Single colours that win over the theme's, by the names in [`wip/themes/nord.lua`](wip/themes/nord.lua), for example `{ card = "#1b1e26" }` |
+
+### Themes
+
+| Theme | For |
+| --- | --- |
+| `nord` | Dark and light: it follows the app's appearance |
+| `terminal` | Dark and light, with your terminal's own 16 colours, and greys for quieter text and backgrounds |
+| `catppuccin-mocha`, `tokyo-night`, `gruvbox-dark` | A dark background |
+| `catppuccin-latte`, `gruvbox-light` | A light background |
+
+To follow the app's appearance with two of them, give both:
+
+```lua
+theme = { light = "gruvbox-light", dark = "tokyo-night" }
+```
+
+A theme changes the text and highlights, and the background stays Rex's. So pick one that suits it, or set `theme_background = true`.
+
+**To add a theme,** copy [`wip/themes/gruvbox-dark.lua`](wip/themes/gruvbox-dark.lua) in the same folder and change its 12 colours; the file's name is the theme's. The backgrounds of tags, code and the selected agent are mixed from them, unless the file sets `card`, `code`, `folder_card` or `host_card`. A file can also hold two sets, `light` and `dark`, as `nord.lua` does. `scripts/check.sh` tells you when a text is too faint to read.
 
 **Other machines** need SSH keys that work without a password, and Rex 1.0 or later. There's nothing to install on them. If one can't be reached, the dashboard says so and keeps what it last knew.
 
@@ -157,4 +178,4 @@ After a change, `rex config reload` updates the dashboards that are open.
 
 ## Licence
 
-[MIT](LICENSE), for everything but the fonts in `site/fonts`. This is an unofficial project, not made by the people behind Rex or Claude Code. The colours are from [Nord](https://www.nordtheme.com), and the graphs are drawn the way [btop](https://github.com/aristocratos/btop) draws them.
+[MIT](LICENSE), for everything but the fonts in `site/fonts`. This is an unofficial project, not made by the people behind Rex or Claude Code. The colours are from [Nord](https://www.nordtheme.com), [Catppuccin](https://github.com/catppuccin/palette), Tokyo Night ([VS Code](https://github.com/tokyo-night/tokyo-night-vscode-theme) and [Neovim](https://github.com/folke/tokyonight.nvim)) and [Gruvbox](https://github.com/morhetz/gruvbox), some of them darker or lighter so that text stays readable, and the graphs are drawn the way [btop](https://github.com/aristocratos/btop) draws them.

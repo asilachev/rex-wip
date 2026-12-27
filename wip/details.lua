@@ -10,7 +10,7 @@ local page = require("wip.page")
 local shared = config.shared
 local CHAR, flow, fit, age = text.CHAR, text.flow, text.fit, text.age
 local message_lines = message.message_lines
-local COLORS, look, dress = style.COLORS, style.look, style.dress
+local look, dress = style.look, style.dress
 local name_of, tab_of, neighbours, state_of, can_type =
   agents.name_of, agents.tab_of, agents.neighbours, agents.state_of, agents.can_type
 local rows_of = editor.rows_of
@@ -134,7 +134,7 @@ local function detail_page(self, row, width, height)
       if at == cx then cell = c end
       at = at + rex.text.width(c)
     end
-    put(page, y + cy, 2 + cx, { rex.tui.style { fg = COLORS.card, bg = COLORS.text }(cell) })
+    put(page, y + cy, 2 + cx, { style.cursor(cell) })
   elseif can_type(row) then
     local kept = shared.drafts[row.id]
     local hint = fit(kept and "Draft: " .. kept or "Reply to " .. name, width - 12)
