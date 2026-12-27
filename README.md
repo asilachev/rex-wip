@@ -74,6 +74,8 @@ A reply is pasted into the agent's prompt and submitted, so it joins any draft y
 
 ### Choosing
 
+![A permission prompt with its command and three numbered choices](docs/images/choice.png)
+
 When Claude Code asks for a permission, or asks a question with choices, the details show what it wants, such as the exact command, and the choices. Press `r`, then the number of one. Without `r` first, a number only goes to a tab, as always.
 
 Just before the number is sent, the agent's terminal is read again, on its own machine. If the prompt is gone or differs in any way from what you saw, nothing is sent and the footer says so. A prompt too long for the window takes a number only after you've scrolled through it with `down`.
@@ -81,6 +83,8 @@ Just before the number is sent, the agent's terminal is read again, on its own m
 Some prompts still have to be answered in the agent's tab, and `enter` takes you there: several questions at once, several answers to one, a choice that takes your own words, a sign-in, a prompt too long for its terminal, and prompts of other agents or versions that don't look the way the dashboard expects.
 
 ### Closing a tab
+
+![The question before a tab is closed, naming what closes with it](docs/images/close.png)
 
 `x` on a quiet agent, or on a tab without one, asks whether to close its tab and names what else runs in it. `y` closes the tab and ends everything in it, and any other key keeps it. There's no undo.
 
@@ -140,6 +144,8 @@ All of them are optional and go next to `dir`. The dashboard names a setting it 
 | `colors` | none | Single colours that win over the theme's, by the names in [`wip/themes/nord.lua`](wip/themes/nord.lua), for example `{ card = "#1b1e26" }` |
 
 ### Themes
+
+![The dashboard in Tokyo Night, Gruvbox dark, Catppuccin Mocha and Catppuccin Latte](docs/images/themes.png)
 
 | Theme | For |
 | --- | --- |
