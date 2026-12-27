@@ -78,7 +78,7 @@ local function scan_remote(machine)
   machine.cpu_script = machine.cpu_script or read_file("cpu.sh")
   local sizes = { none = "" }
   for pid, c in pairs(machine.claude) do
-    sizes[pid] = c.size
+    sizes[pid] = agents.read_so_far(c)
   end
   run_on(machine, { collect = machine.collect, cpu = machine.cpu_script, sizes = sizes }, READ, function(answer, err)
     machine.busy = false

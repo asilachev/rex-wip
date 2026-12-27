@@ -64,7 +64,7 @@ To let `enter` open an agent's tab, turn on **Remote Control** in the Rex app (S
 
 ![A row up close, and what the colours of its dot mean](docs/images/parts-row.png)
 
-The folder tag shows where the agent was started, and its git branch unless that's `main`, `master` or `develop`. Below the name come three lines: the question or the summary, then some context in the room that's left. The dot pulses while the agent works.
+The folder tag shows where the agent works, and its git branch unless that's `main`, `master` or `develop`. It follows an agent that moves to another repository or a git worktree, and a worktree goes by its repository's name. Below the name come three lines: the question or the summary, then some context in the room that's left. The dot pulses while the agent works.
 
 ### Replying
 

@@ -8,11 +8,14 @@ local clean, plain, shorten, first_sentence, split_recap, age, long_age, decode 
   text.clean, text.plain, text.shorten, text.first_sentence, text.split_recap, text.age, text.long_age, text.decode
 local read_message = message.read_message
 
--- The arguments for collect.sh: each agent's process, and how much is already read.
+-- What collect.sh gets back about an agent: how much is already read, and its folder then.
+local function read_so_far(c) return c and c.size and c.size .. ":" .. (c.now or "") or "" end
+
+-- The arguments for collect.sh: each agent's process, and what's already read.
 local function recap_args(rows, claude)
   local args = {}
   for _, row in ipairs(rows) do
-    if row.pid > 0 then args[#args + 1] = row.pid .. ":" .. ((claude[tostring(row.pid)] or {}).size or "") end
+    if row.pid > 0 then args[#args + 1] = row.pid .. ":" .. read_so_far(claude[tostring(row.pid)]) end
   end
   return args
 end
@@ -30,12 +33,17 @@ local function read_recaps(machine, rows, text)
       c.size = value
     elseif c and kind == "branch" then
       c.branch = value ~= "" and clean(value) or nil
+    elseif c and kind == "folder" then
+      c.folder = value ~= "" and clean(value) or nil
+    elseif c and kind == "cwd" then
+      c.now = value
     elseif c and kind == "acted" then
       c.acted = rex.time.parse(value)
     elseif c then
       local data = decode(value)
       if data and kind == "session" then
-        c.name, c.cwd, c.session = data.name, data.cwd, data.sessionId
+        if c.session ~= data.sessionId then c.size, c.now = nil, nil end -- after /clear, for example
+        c.name, c.session = data.name, data.sessionId
         c.prompted = (tonumber(data.promptedAt) or 0) / 1000
       elseif data and kind == "recap" then
         c.what, c.ask = split_recap(data.content)
@@ -164,7 +172,7 @@ local function publish(machine, rows, now)
     row.shown = row.shown or not row.other and row.title ~= "" and row.title or nil
     row.title = clean(c.name or row.title)
     if row.title == "" then row.title = row.app end
-    row.folder = c.cwd and c.cwd:match("([^/]+)/*$") or nil -- where Claude works
+    row.folder = c.folder -- where Claude works
     row.branch = c.branch
     row.id, row.prompted = c.session or row.key, c.prompted or 0
     -- Rex's own time restarts with the server, so prefer the conversation's.
@@ -252,6 +260,7 @@ end
 local function can_type(row) return not row.other and not row.stuck end
 
 return {
+  read_so_far = read_so_far,
   recap_args = recap_args,
   read_recaps = read_recaps,
   publish = publish,
