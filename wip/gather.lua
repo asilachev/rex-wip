@@ -106,8 +106,8 @@ local function is_watched(session_id)
 end
 
 -- Whether a terminal that reports nothing to Rex runs the agent of a reader: by its process and
--- the title that this process gave the terminal. The
--- title tells it from a run without a screen (gemini -p), and from an editor with its name.
+-- the title that this process gave the terminal. The title tells it from a run without a screen
+-- (gemini -p), and from an editor with its name.
 local function runs(reader, front, title)
   local owner = title and title.owner
   if not reader.process or not front or not owner or owner.pid ~= front.pid then return false end
