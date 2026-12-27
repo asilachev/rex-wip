@@ -165,6 +165,9 @@ local AGENTS = {
     what = "The new quickstart is published. It went from eleven steps to four, and each command was run on a clean machine.",
     prompt = "Publish it",
     said = { "Published. Every command in it was run on a clean machine." },
+    pane = "left",
+    beside = "right",
+    beside_title = "preview server",
   },
   {
     tab = 8,
@@ -210,21 +213,23 @@ local AGENTS = {
 local TABS =
   { { tab = 11, name = "monitoring", title = "btop" }, { tab = 5, on = 2, name = "scratch", title = "2 shells" } }
 
-local replied = {}
+local replied, closed = {}, {}
 
 function demo.restart(now)
-  demo.started, replied = now, {}
+  demo.started, replied, closed = now, {}, {}
 end
 
 function demo.reply(id, text, now) replied[id] = { text = text, at = now } end
+
+function demo.close(id) closed[id] = true end
 
 -- Rows and recaps in the same form as the real ones, so the real code sorts and draws them.
 function demo.scene(now, machine)
   if not demo.started then demo.restart(now) end
   local t, rows, claude = now - demo.started, {}, {}
   for i, a in ipairs(AGENTS) do
-    if (a.on or 1) == machine then
-      local id = "demo-" .. i
+    local id = "demo-" .. i
+    if (a.on or 1) == machine and not closed[id] then
       local state, updated, msg, choice = a.state, demo.started - (a.ago or 0), a.doing, nil
       local prompted = demo.started - (a.since or a.prompted or (a.ago or 0) + HOUR)
       if a.finishes and t >= a.finishes then
@@ -265,6 +270,7 @@ function demo.scene(now, machine)
         app = "claude-code",
         title = a.name,
         tab = { window_id = id, number = a.tab, name = a.name, panes = panes },
+        look = { mark = state, runs = { [id .. "-beside"] = a.beside_title } },
         background = background,
         state = state,
         msg = msg or "",
@@ -275,7 +281,7 @@ function demo.scene(now, machine)
   end
   for i, tab in ipairs(TABS) do
     local id = "demo-tab-" .. i
-    if (tab.on or 1) == machine then
+    if (tab.on or 1) == machine and not closed[id] then
       rows[#rows + 1] = {
         key = id,
         pid = 0,
@@ -284,6 +290,7 @@ function demo.scene(now, machine)
         app = "",
         title = tab.title,
         tab = { window_id = id, number = tab.tab, name = tab.name, panes = { { block_id = id } } },
+        look = { mark = "", runs = { [id] = tab.title } },
         background = {},
         updated = 0,
         msg = "",

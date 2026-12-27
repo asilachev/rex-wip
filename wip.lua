@@ -60,7 +60,7 @@ Wip.key, Wip.draw = control.press, screen.draw
 Wip.options = { float = "boolean?" }
 
 Wip.on.paste = function(self, event)
-  if self.typing == "choice" then return end -- only a key you press picks one
+  if self.typing == "choice" or self.typing == "close" then return end -- only a key you press decides
   start_filter(self)
   editor.insert(self.field, (event.text:gsub("%c+", " ")))
   if self.typing == "filter" then typed(self) end

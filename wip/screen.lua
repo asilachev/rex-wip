@@ -8,6 +8,7 @@ local page = require("wip.page")
 local list = require("wip.list")
 local details = require("wip.details")
 local control = require("wip.control")
+local closing = require("wip.closing")
 
 local shared, MACHINES = config.shared, config.MACHINES
 local CHAR, fit, flow = text.CHAR, text.fit, text.flow
@@ -165,6 +166,7 @@ local function draw_footer(self, screen)
     hint("enter", "go to tab")
     return hint("esc", "stop choosing")
   end
+  if self.typing == "close" then return end -- draw_question has its own keys
   if self.typing == "filter" then
     hint("enter", "go to tab")
     hint("↑↓", "choose")
@@ -183,6 +185,7 @@ local function draw_footer(self, screen)
     hint("/", "filter")
     hint("c", shared.compact and "full list" or "compact list")
   end
+  if row and row.group == "quiet" and not closing.refusal(self.all, row) then hint("x", "close tab") end
   local before = x
   hint("- +", "CPU every " .. shared.every .. "s")
   if x > before then -- each sign has its own click
@@ -319,6 +322,24 @@ local function draw_empty(screen)
   end
 end
 
+-- Whether to close a tab, over the last lines of the dashboard. All of it has to fit,
+-- or y does nothing: what would close mustn't be cut off.
+local function draw_question(self, screen)
+  local width, height = screen.width, screen.height
+  local lines = flow(self.closing.question, width - 4)
+  local function line(y, ...)
+    screen:print(1, y, look("text")((" "):rep(width)))
+    screen:print(3, y, ...)
+  end
+  local fits = #lines < height
+  self.closing.shown = fits
+  if not fits then return line(height, look("bad")(fit("This window is too small to ask.", width - 4))) end
+  for i, words in ipairs(lines) do
+    line(height - #lines + i - 1, unpack(dress(words, "you")))
+  end
+  line(height, look("text", "bold")("y"), look("faint")(" close   any other key keeps it"))
+end
+
 local function draw(self, screen)
   local width, height = screen.width, screen.height
   self.wide, self.narrow, self.zones = width >= 100, width < 60, {}
@@ -382,6 +403,7 @@ local function draw(self, screen)
   else
     draw_list(self, screen, width, body)
   end
+  if self.typing == "close" then draw_question(self, screen) end
 end
 
 return {

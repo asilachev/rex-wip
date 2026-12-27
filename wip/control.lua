@@ -5,6 +5,7 @@ local agents = require("wip.agents")
 local cpu = require("wip.cpu")
 local editor = require("wip.editor")
 local prompt = require("wip.prompt")
+local closing = require("wip.closing")
 
 local shared, MACHINES = config.shared, config.MACHINES
 local clean, plain = text.clean, text.plain
@@ -70,7 +71,7 @@ local function stop_typing(self)
     shared.drafts[self.reply_id] = text ~= "" and text or nil
   end
   self.typing, self.field, self.replying, self.reply_id, self.next_up = nil, nil, nil, nil, nil
-  self.choosing = nil
+  self.choosing, self.closing = nil, nil
 end
 
 -- The agent you're choosing for, while it shows the prompt you started from. That
@@ -79,6 +80,15 @@ local function still_asks(self)
   for _, row in ipairs(self.all) do
     if row.key == self.replying then
       return can_choose(row) and prompt.same(row.choice, self.choosing.choice) and row or nil
+    end
+  end
+end
+
+-- The row whose tab you're asked about, while it may be closed and nothing in it changed.
+local function still_quiet(self)
+  for _, row in ipairs(self.all) do
+    if row.key == self.closing.key then
+      return not closing.refusal(self.all, row) and row.look.mark == self.closing.mark and row or nil
     end
   end
 end
@@ -106,6 +116,9 @@ local function sync(self)
   if self.typing == "choice" and not still_asks(self) then
     stop_typing(self)
     shared.say("Its prompt is gone or has changed, so nothing was sent.")
+  elseif self.typing == "close" and not still_quiet(self) then
+    stop_typing(self)
+    shared.say("Something changed in that tab, so it stays open.")
   end
   self:redraw()
 end
@@ -237,6 +250,40 @@ local function skip(self)
   if row then answer_next(self, row) end
 end
 
+-- Asks before closing a quiet tab. Only y right after it closes the tab.
+local function ask_to_close(self)
+  local row = current(self)
+  if not row then return end
+  local refusal = closing.refusal(self.all, row)
+  if refusal then return shared.say(refusal) end
+  -- shown: the question has been on screen
+  self.closing = { key = row.key, mark = row.look.mark, question = closing.question(self.all, row), shown = false }
+  self.typing, self.replying = "close", row.key
+end
+
+local function close(self)
+  sync(self)
+  local row = self.closing and self.closing.shown and still_quiet(self)
+  local mark = row and self.closing.mark
+  stop_typing(self)
+  if not row then return end
+  -- The selection goes to the next tab that's left, so several can be closed in a row.
+  local _, at = current(self)
+  for _, step in ipairs { 1, -1 } do
+    local i = at and at + step
+    while i and self.rows[i] do
+      local other = self.rows[i]
+      if other.group == "quiet" and not (other.tab and other.tab.window_id == row.tab.window_id) then
+        select(self, i)
+        at, i = nil, nil
+      else
+        i = i + step
+      end
+    end
+  end
+  shared.outbox[#shared.outbox + 1] = { row = row, close = mark }
+end
+
 -- "/" starts the filter. The list follows each letter, and moving in the list
 -- ends the typing but keeps the filter, so the single-key commands work on it.
 local function start_filter(self)
@@ -354,6 +401,7 @@ local KEYS = {
   ["/"] = start_filter,
   r = reply,
   c = toggle_compact,
+  x = ask_to_close,
   j = move(1),
   k = move(-1),
   t = function(self)
@@ -399,6 +447,15 @@ local function press(self, event)
       stop_typing(self)
     elseif not edit(self.field, event) then
       return false
+    end
+    self:redraw()
+    return true
+  end
+  if self.typing == "close" then
+    if key == "y" then
+      close(self)
+    else
+      stop_typing(self)
     end
     self:redraw()
     return true

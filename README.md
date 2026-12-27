@@ -80,6 +80,12 @@ Just before the number is sent, the agent's terminal is read again, on its own m
 
 Some prompts still have to be answered in the agent's tab, and `enter` takes you there: several questions at once, several answers to one, a choice that takes your own words, a sign-in, a prompt too long for its terminal, and prompts of other agents or versions that don't look the way the dashboard expects.
 
+### Closing a tab
+
+`x` on a quiet agent, or on a tab without one, asks whether to close its tab and names what else runs in it. `y` closes the tab and ends everything in it, and any other key keeps it. There's no undo.
+
+A tab stays open when something in it works or waits for you, when a dashboard is open in it, or when anything in it changed after you were asked. That's checked on its own machine just before closing.
+
 ### Compact list and filter
 
 ![The compact list, one line for each agent](docs/images/compact.png)
@@ -104,6 +110,7 @@ Below 100 columns the list and the details take turns.
 | `r`, then `1` to `9` | Picks a choice of an agent that waits for one, and goes on to the next agent. `esc` stops |
 | `/` | Filters as you type, by tab, folder, branch, machine or text. `up` and `down` end the typing and keep the filter, `esc` clears it |
 | `c` | Switches between the full and the compact list |
+| `x`, then `y` | Closes the tab of a quiet agent, or one without an agent |
 | `right` `left` | Shows all of a long message and moves through it, or goes back. In narrow windows, opens and closes the agent |
 | `tab` | Jumps to the next group |
 | `pageup` `pagedown` | Moves by about a screen |
@@ -174,7 +181,7 @@ Rex for Mac can announce blocked, failed and finished programs by itself, while 
 
 ## Development
 
-`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `collect.sh`, `codex.sh` and `cpu.sh` are also what runs on your other machines, sent over SSH each time.
+`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `tabs.lua`, `collect.sh`, `codex.sh` and `cpu.sh` are also what runs on your other machines, sent over SSH each time.
 
 ```sh
 scripts/check.sh   # lint and tests, the same as CI
