@@ -1,30 +1,9 @@
 -- Colours: amber is you, blue is work going on, grey can wait.
 local config = require("wip.config")
 
-local settings = config.settings
+local theme = require("wip.theme")
 
-local COLORS = {
-  bright = "#eceff4",
-  text = "#d8dee9",
-  soft = "#a9b3c6",
-  faint = "#8791a8",
-  rule = "#4c566a",
-  you = "#ebcb8b",
-  work = "#81a1c1",
-  done = "#a3be8c",
-  link = "#88c0d0",
-  bad = "#bf616a",
-  card = "#3b4252",
-  code = "#434c5e",
-  folder = "#a3be8c",
-  folder_card = "#3d4c48",
-  host = "#c9a9c3",
-  host_card = "#4a4560",
-  cpu = "#81a1c1",
-}
-for name, color in pairs(type(settings.colors) == "table" and settings.colors or {}) do
-  COLORS[name] = color
-end
+local COLORS, problem = theme.resolve(config.settings)
 
 -- What a word inside a sentence adds to the look of the sentence.
 local KINDS = {
@@ -62,6 +41,9 @@ local function look(color, kind, on, extra)
   return styles[id]
 end
 
+-- The character under the cursor.
+local cursor = rex.tui.style { fg = COLORS.card, bg = COLORS.cursor }
+
 -- A sentence as styled pieces, with the words of the filter picked out.
 local function dress(words, color, on, filter)
   local out = {}
@@ -92,6 +74,8 @@ end
 
 return {
   COLORS = COLORS,
+  problem = problem,
   look = look,
+  cursor = cursor,
   dress = dress,
 }

@@ -67,7 +67,7 @@ local function draw_header(self, screen)
     local text = #self.rows .. " of " .. #self.all
     screen:print(right - #text, 1, look("faint")(text))
     local field = self.typing == "filter" and self.field
-    screen:print(3, 1, look("you", "bold")("›"), " ", look("bright")(field and "" or self.filter))
+    screen:print(3, 1, look("you", "bold")("› "), look("bright")(field and "" or self.filter))
     if field then
       local before = field.text:sub(1, field.at)
       local cell = field.text:sub(field.at + 1):match("^" .. CHAR) or " "
@@ -75,7 +75,7 @@ local function draw_header(self, screen)
         5,
         1,
         look("bright")(before),
-        rex.tui.style { fg = COLORS.card, bg = COLORS.text }(cell),
+        style.cursor(cell),
         look("bright")(field.text:sub(field.at + #cell + 1))
       )
     end
@@ -139,7 +139,7 @@ local function draw_footer(self, screen)
   local function hint(key, label, room)
     local size = rex.text.width(key) + 1 + rex.text.width(label)
     if width < (room or 0) or x + size > width then return end
-    screen:print(x, y, look("text", "bold")(key), " ", look("faint")(label))
+    screen:print(x, y, look("text", "bold")(key), look("faint")(" " .. label))
     self.zones[#self.zones + 1] = {
       x,
       y,
@@ -211,10 +211,10 @@ local function draw_list(self, screen, width, height)
       end
     end
     if card.above and card.from - 1 > self.top then
-      screen:print(2, row_of(card.from - 1), look(COLORS.card)(("▄"):rep(wide)))
+      screen:print(2, row_of(card.from - 1), look("card")(("▄"):rep(wide)))
     end
     if card.below and card.to < self.top + height then
-      screen:print(2, row_of(card.to + 1), look(COLORS.card)(("▀"):rep(wide)))
+      screen:print(2, row_of(card.to + 1), look("card")(("▀"):rep(wide)))
     end
   end
   print_page(screen, page, 1, 3, self.top, height)
@@ -284,6 +284,11 @@ end
 local function draw(self, screen)
   local width, height = screen.width, screen.height
   self.wide, self.narrow, self.zones = width >= 100, width < 60, {}
+  if COLORS.ground then -- otherwise the background is Rex's
+    for y = 1, height do
+      screen:print(1, y, look("text")((" "):rep(width)))
+    end
+  end
   if #self.all == 0 then
     screen:print(3, 1, look("bright", "bold")("WIP"))
     return screen:print(3, 3, look("faint")(shared.loaded and "No tabs are open." or "Looking for agents…"))
