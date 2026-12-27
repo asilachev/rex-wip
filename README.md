@@ -52,7 +52,7 @@ To let `enter` open an agent's tab, turn on **Remote Control** in the Rex app (S
 
 **List,** in three groups:
 
-- **Needs you:** the agent wants a permission choice, ended its last message on a question, or has a next step for you in its latest recap.
+- **Needs you:** the agent wants a permission choice, ended its last message on a question or a request ("Tell me which one you want", a `! command` to run), or has a next step for you in its latest recap. This goes by the wording, so it's sometimes wrong; in doubt, the agent is listed here.
 - **Working.**
 - **Quiet:** everything else, including agents with no news for 2 days and tabs without an agent.
 
