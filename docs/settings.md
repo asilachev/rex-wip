@@ -1,0 +1,234 @@
+# Settings
+
+Every setting is optional: with none of them you get this machine's agents in Nord colours.
+
+- [Where they go](#where-they-go)
+- [All of them](#all-of-them)
+- [A full example](#a-full-example)
+- [Other machines](#other-machines): `remotes`, `name`
+- [Colours](#colours): `theme`, `theme_background`, `colors`
+- [Notifications](#notifications): `notify`, `notify_text`
+- [How often it reads](#how-often-it-reads): `refresh_seconds`, `remote_refresh_seconds`, `stale_days`
+- [The shortcuts that open it](#the-shortcuts-that-open-it)
+- [What it remembers by itself](#what-it-remembers-by-itself)
+- [When something is wrong](#when-something-is-wrong)
+
+## Where they go
+
+In `~/.config/rex/init.lua`, in the `settings` table of the code you added when installing, next to `dir`. For example, to change the theme and add a machine:
+
+```lua
+rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
+  dir = dir,
+  theme = "tokyo-night",
+  remotes = { "my-server" },
+} }
+```
+
+Put a comma after each one. Then load the change:
+
+```sh
+rex config reload
+```
+
+## All of them
+
+| Setting | Takes | Default | What it does |
+| --- | --- | --- | --- |
+| `dir` | a path | `~/.config/rex/rex-wip`, in full | The folder rex-wip is in. The setup code sets it |
+| `name` | text | `"This Mac"` | What this machine is called |
+| `remotes` | a list | none | Other machines to show |
+| `theme` | a name, or one for each appearance | `"nord"` | The colours |
+| `theme_background` | `true` or `false` | `false` | Whether the theme also paints the background |
+| `colors` | a table | none | Single colours that win over the theme's |
+| `notify` | `false`, `true` or `"all"` | `false` | Notifications when an agent starts to need you |
+| `notify_text` | `true` or `false` | `true` | Whether they say what the agent needs |
+| `refresh_seconds` | a number | `5` | How often this machine's agents are read |
+| `remote_refresh_seconds` | a number | `10` | How often the other machines are |
+| `stale_days` | a number | `2` | After how many days without news an agent counts as quiet |
+
+## A full example
+
+The whole block, with everything set. Copy the lines you want.
+
+```lua
+if rex.plugin then -- needs Rex Server 1.1
+  local dir = rex.fs.home_dir() .. "/.config/rex/rex-wip"
+  package.path = package.path .. ";" .. dir .. "/?.lua"
+  rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
+    dir = dir,
+
+    -- Machines
+    name = "laptop",
+    remotes = { "my-server", "build-box" },
+
+    -- Colours
+    theme = { light = "gruvbox-light", dark = "tokyo-night" },
+    theme_background = true,
+    colors = { you = "#ff9e64" },
+
+    -- Notifications
+    notify = true,
+    notify_text = false,
+
+    -- Timing
+    refresh_seconds = 5,
+    remote_refresh_seconds = 30,
+    stale_days = 7,
+  } }
+  require("wip.bindings"){ toggle = "ctrl+b>a", tab = "ctrl+b>shift+a" }
+end
+```
+
+## Other machines
+
+```lua
+remotes = { "my-server", "build-box" }
+```
+
+Each is a name you can use with `ssh`. A user, port or key goes in `~/.ssh/config`, not here.
+
+Each machine needs:
+
+- **SSH without a password.** `ssh my-server true` should work without asking anything.
+- **Rex 1.0 or later,** found by a command run over SSH. `ssh my-server rex version` should print a version.
+
+There's nothing else to install there. If a machine can't be reached, the dashboard says so, keeps what it last knew and tries again after 30 seconds.
+
+To show another name, or connect in another way, give a table. The command gets a Lua script on its standard input and has to pass it to `rex do -` on that machine:
+
+```lua
+remotes = {
+  "my-server",
+  { name = "gpu", command = { "ssh", "-o", "BatchMode=yes", "me@10.0.0.5", "rex do -" } },
+}
+```
+
+`name` is what this machine is called next to the others:
+
+```lua
+name = "laptop"
+```
+
+## Colours
+
+![The dashboard in Tokyo Night, Gruvbox dark, Catppuccin Mocha and Catppuccin Latte](images/themes.png)
+
+| `theme` | For |
+| --- | --- |
+| `nord` | Dark and light: it follows the app's appearance |
+| `terminal` | Dark and light, with your terminal's own 16 colours, and greys for quieter text and backgrounds |
+| `catppuccin-mocha`, `tokyo-night`, `gruvbox-dark` | A dark background |
+| `catppuccin-latte`, `gruvbox-light` | A light background |
+
+One theme for both appearances, or one for each. A side you leave out is Nord:
+
+```lua
+theme = "gruvbox-dark"
+theme = { light = "gruvbox-light", dark = "tokyo-night" }
+```
+
+**The background** stays Rex's, so pick a theme that suits it. To have the theme's own instead:
+
+```lua
+theme_background = true
+```
+
+**Single colours** win over the theme's:
+
+```lua
+colors = { you = "#ff9e64", card = { light = "#e6e9ef", dark = "#1b1e26" } }
+```
+
+| Name | Where you see it |
+| --- | --- |
+| `bright`, `text`, `soft`, `faint` | Text, from names to the quietest |
+| `rule` | Lines between parts |
+| `you` | Needs you, headings in the details, the edge of the reply box |
+| `work`, `done`, `bad` | Working, finished, and problems |
+| `link` | "5 more lines" where something is shortened |
+| `folder`, `host` | The words in the folder and machine tags |
+| `folder_card`, `host_card` | The backgrounds of those tags |
+| `card`, `code` | The backgrounds of the selected agent and the reply box, and of code |
+| `cpu` | The CPU graphs |
+| `ground` | The whole background. Not set unless `theme_background` is on |
+| `cursor` | The cursor in the reply box |
+
+A colour is `"#rrggbb"`, a name such as `"red"` or `"bright_red"`, a number from 0 to 255, or `{ light = …, dark = … }` with one of those for each appearance.
+
+**To add a theme,** copy [`wip/themes/gruvbox-dark.lua`](../wip/themes/gruvbox-dark.lua) in the same folder and change its 12 colours. The file's name is the theme's. The backgrounds of tags, code and the selected agent are mixed from them, unless the file sets `card`, `code`, `folder_card` or `host_card`. A file can also hold two sets, `light` and `dark`, as [`nord.lua`](../wip/themes/nord.lua) does. `scripts/check.sh` tells you when a text is too faint to read.
+
+## Notifications
+
+```lua
+notify = true
+```
+
+| `notify` | You hear about |
+| --- | --- |
+| `false` | Nothing |
+| `true` | An agent that asked you something or has a next step for you |
+| `"all"` | Those, and an agent that waits for a permission or stopped with an error |
+
+They work on macOS, and on a Linux desktop with `notify-send`. A notification names the agent and says what it needs. Clicking it doesn't open the tab.
+
+**What it says** can be read on the lock screen like any other. To leave only the agent's name and the kind of thing it needs:
+
+```lua
+notify_text = false
+```
+
+**When they come:**
+
+- Not for what you can see: the tab in front, or anything while a dashboard is in front. The dashboard can't tell whether the Rex app itself is behind another app, so the tab in front there counts as seen.
+- Not for agents that were already waiting when Rex started.
+- At most one a minute. Several agents share one.
+
+**With Rex's own notifications:** Rex for Mac can announce blocked, failed and finished programs by itself, while the app is in the background: see **Show system notifications**, **Blocked**, **Error** and **Done** in Settings > Notifications > Program Activity.
+
+- Keep those on and use `notify = true`, which adds what Rex can't tell. If you get two for one agent, turn off **Done** there.
+- Or have them all from here with `notify = "all"`, and turn Rex's off. On Linux, where Rex has no app, this is the one to use.
+
+**While no dashboard is open,** your agents are still read for this: every 15 seconds here, and every minute on other machines, or less often if you set longer times below. If a notification can't be shown, such as on a server without a desktop, they stop until the next reload, and `rex server logs` says why.
+
+## How often it reads
+
+```lua
+refresh_seconds = 5
+remote_refresh_seconds = 30
+```
+
+These are for while a dashboard is open. With none open, nothing is read, unless notifications are on. A longer `remote_refresh_seconds` means fewer SSH connections: each reading makes one.
+
+The CPU graphs have their own rate, which `-` and `+` change in the dashboard.
+
+```lua
+stale_days = 7
+```
+
+An agent that asked you something stays in Needs you until you answer it, or until it has had no news for this many days. Then it moves to Quiet. One that waits for a permission or stopped with an error stays, however old it is.
+
+## The shortcuts that open it
+
+These aren't settings, but the last line of the setup code. Change the keys there, or leave one out:
+
+```lua
+require("wip.bindings"){ toggle = "ctrl+b>a", tab = "ctrl+b>shift+a" }
+```
+
+| | |
+| --- | --- |
+| `toggle` | Shows the dashboard over the current tab, or hides it |
+| `tab` | Opens it in a tab of its own, or goes to that tab |
+
+`ctrl+b>a` means `ctrl+b`, then `a`. Both are also in Rex's command palette, as "WIP: Show or Hide Agents" and "WIP: Open in a Tab".
+
+## What it remembers by itself
+
+The full or compact list (`c`) and the CPU rate (`-` and `+`) are kept as you left them, in `~/.local/state/rex-wip.json`.
+
+## When something is wrong
+
+- **A name it doesn't know, or a value of the wrong kind,** is named in red in the footer. That setting is left out, and the rest work.
+- **A theme that doesn't exist** is named there too, and you get Nord.
+- **Nothing changed?** Run `rex config reload`. If the dashboard doesn't open at all, `rex server logs` has the reason.

@@ -2,7 +2,8 @@
 local settings = require("wip.settings")
 local M = {}
 
--- Every setting and its kind, or a list of kinds. A name that isn't here is reported.
+-- Every setting and its kind, or a list of kinds. A name that isn't here is reported, and
+-- docs/settings.md explains each one.
 local KNOWN = {
   dir = "string",
   name = "string",
@@ -20,6 +21,7 @@ local KNOWN = {
 local OLD = { demo = true }
 
 M.settings, M.WRONG = settings.check(type(rex.settings) == "table" and rex.settings or {}, KNOWN, OLD)
+M.KNOWN = KNOWN -- for the tests
 M.settings.dir = M.settings.dir or rex.fs.home_dir() .. "/.config/rex/rex-wip"
 M.FLAVOR = "asilachev.wip.dashboard"
 M.PLUGIN = "asilachev.wip"

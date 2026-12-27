@@ -17,6 +17,7 @@ experimental, versions stay below 1.0.
 - Codex agents show their folder, branch, last message and question, and are sorted by what needs
   you (#6).
 - The dashboard says when it can't read Claude Code's files or Rex, and names a wrong setting (#5).
+- [`docs/settings.md`](docs/settings.md) explains every setting, with examples.
 
 ### Changed
 

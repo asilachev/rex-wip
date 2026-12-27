@@ -19,7 +19,8 @@ it, so Claude Code, Codex and any other agent read the same rules.
 
 | Doc | Contains |
 | --- | --- |
-| [`README.md`](README.md) | What it does, the names of its parts, the keys, the settings and where its data comes from |
+| [`README.md`](README.md) | What it does, the names of its parts, the keys and where its data comes from |
+| [`docs/settings.md`](docs/settings.md) | Every setting, with examples |
 | [`docs/design.md`](docs/design.md) | The design file, the parts, what Rex limits and the owner's taste |
 | [`docs/decisions.md`](docs/decisions.md) | The owner's decisions |
 | [`CHANGELOG.md`](CHANGELOG.md) | The versions |
@@ -65,7 +66,7 @@ docker run --rm -v "$PWD":/r:ro -w /r debian:stable-slim sh -c \
 | Path | Contains |
 | --- | --- |
 | `wip.lua` | The block: its timers, mouse, paste and the `agents` method |
-| `wip/` | A module for each job. `config` has the settings and what the others share (a new setting needs its line in `KNOWN`), `trouble` says what can't be read, `scan` reads the machines, `agents` sorts them, `asks` tells whether a sentence asks something of you, `control` and `actions` handle keys, `closing` says which tabs may be closed, `screen` draws with `list`, `details` and `page`, `notify` decides what to announce and `announce` sends it |
+| `wip/` | A module for each job. `config` has the settings and what the others share (a new setting needs its line in `KNOWN`, in `docs/settings.md` and in the README), `trouble` says what can't be read, `scan` reads the machines, `agents` sorts them, `asks` tells whether a sentence asks something of you, `control` and `actions` handle keys, `closing` says which tabs may be closed, `screen` draws with `list`, `details` and `page`, `notify` decides what to announce and `announce` sends it |
 | `wip/themes/` | A file of colours for each theme. `wip/theme.lua` picks one from the settings and mixes the backgrounds |
 | `wip/gather.lua`, `wip/prompt.lua`, `wip/tabs.lua`, `wip/collect.sh`, `wip/codex.sh`, `wip/cpu.sh` | What runs on each machine. `collect.sh` reads Claude Code's files and `codex.sh` Codex's |
 | `init.example.lua` | The setup code, the same as in the README and on the landing page |
