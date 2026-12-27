@@ -131,11 +131,17 @@ local answer = { result = "gone" }
 for _, r in ipairs(status and status.records or {}) do
   if not r.id and r.owner and r.owner.pid == data.pid then
     if r.state == "blocked" then answer = { result = "blocked" } break end
-    -- Rex 1.1 pastes, as the app does. Before that, it's typed.
-    local pasted = rex.call("com.superlogical.terminal.input", {
-      session_id = data.session_id, block_id = data.block_id, parts = { { paste = data.text }, { key = "enter" } },
+    -- Rex 1.1 pastes, as the app does. Rex 1.0 doesn't know the call, so there it's typed.
+    -- After any other error the text may have arrived, and typing it would send it twice.
+    local pasted, problem = rex.call("com.superlogical.terminal.input", {
+      session_id = data.session_id, block_id = data.block_id,
+      args = { parts = { { paste = data.text }, { key = "enter" } } },
     })
     if pasted then answer = { result = "sent" } break end
+    if not tostring(problem):find("method_not_found", 1, true) then
+      answer = { result = "failed", err = tostring(problem) }
+      break
+    end
     local to = { "-s", data.session_id, "-b", data.block_id }
     local sent, err = rex.exec({ "rex", "send", to[1], to[2], to[3], to[4], "--", data.text }, { timeout = 8 })
     if sent and sent.ok then
@@ -280,4 +286,5 @@ return {
   deliver = deliver,
   choose = choose,
   close_tab = close_tab,
+  SEND = SEND, -- for the tests
 }
