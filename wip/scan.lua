@@ -9,6 +9,7 @@ local cpu = require("wip.cpu")
 local remote = require("wip.remote")
 local trouble = require("wip.trouble")
 local actions = require("wip.actions")
+local announce = require("wip.announce")
 
 local shared, settings, demo, MACHINES = config.shared, config.settings, config.demo, config.MACHINES
 local clean = text.clean
@@ -59,6 +60,8 @@ local function scan()
   shared.busy, shared.loaded = false, true
   shared.failed = not ok and here.name .. " can't be read: " .. clean(err) or failed
   rebuild()
+  -- Without what Claude Code recorded, who waits isn't known.
+  if not shared.failed then announce.look() end
 end
 
 local READ = [[
@@ -75,7 +78,7 @@ print(rex.json.encode{
 ]]
 
 local function scan_remote(machine)
-  machine.busy = true
+  machine.busy, machine.asked = true, rex.time.now()
   machine.collect = machine.collect or read_file("collect.sh")
   machine.cpu_script = machine.cpu_script or read_file("cpu.sh")
   local sizes = { none = "" }
@@ -98,10 +101,17 @@ local function scan_remote(machine)
       if not ok then machine.problem = clean(bad) end
     end
     rebuild()
+    announce.look()
   end)
 end
 
-local next_scan = 0
+local next_scan, last_scan = 0, 0
+
+-- Whether to read now: for a dashboard when it's due, and seldom for notifications alone.
+local function is_due(now, due, last, seldom)
+  if now - shared.wanted < 5 then return now >= due end
+  return announce.on() and now - last >= seldom
+end
 
 -- For the dashboards: sort again without reading anything, or read everything now.
 shared.refresh = rebuild
@@ -130,14 +140,18 @@ rex.every(0.5, function()
     end)
   end
   local now = rex.time.now()
-  if now - shared.wanted < 5 and now >= next_scan then
-    next_scan = now + config.REFRESH
+  if is_due(now, next_scan, last_scan, config.AWAY_REFRESH) then
+    next_scan, last_scan = now + config.REFRESH, now
     scan()
     memory.remember()
   end
   if now - shared.wanted < 5 then cpu.watch(now) end
   for _, machine in ipairs(MACHINES) do
-    if machine.command and not machine.busy and now - shared.wanted < 5 and now >= machine.next then
+    if
+      machine.command
+      and not machine.busy
+      and is_due(now, machine.next, machine.asked or 0, config.AWAY_REMOTE_REFRESH)
+    then
       scan_remote(machine)
     end
   end

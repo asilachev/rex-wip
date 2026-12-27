@@ -117,6 +117,8 @@ All of them are optional and go next to `dir`. The dashboard names a setting it 
 | `refresh_seconds` | `5` | How often this machine's agents are read |
 | `remote_refresh_seconds` | `10` | How often the others are |
 | `stale_days` | `2` | After how many days without news an agent counts as quiet |
+| `notify` | `false` | `true` sends a [notification](#notifications) when an agent starts to need you, `"all"` also when it's blocked or failed |
+| `notify_text` | `true` | `false` keeps what the agent asks out of the notification |
 | `theme` | `"nord"` | The colours: a [theme](#themes), or one for each appearance of the app |
 | `theme_background` | `false` | `true` paints the theme's own background instead of leaving Rex's |
 | `colors` | none | Single colours that win over the theme's, by the names in [`wip/themes/nord.lua`](wip/themes/nord.lua), for example `{ card = "#1b1e26" }` |
@@ -141,6 +143,17 @@ A theme changes the text and highlights, and the background stays Rex's. So pick
 **To add a theme,** copy [`wip/themes/gruvbox-dark.lua`](wip/themes/gruvbox-dark.lua) in the same folder and change its 12 colours; the file's name is the theme's. The backgrounds of tags, code and the selected agent are mixed from them, unless the file sets `card`, `code`, `folder_card` or `host_card`. A file can also hold two sets, `light` and `dark`, as `nord.lua` does. `scripts/check.sh` tells you when a text is too faint to read.
 
 **Other machines** need SSH keys that work without a password, and Rex 1.0 or later. There's nothing to install on them. If one can't be reached, the dashboard says so and keeps what it last knew.
+
+### Notifications
+
+With `notify = true`, a system notification says which agent asked you something or has a next step for you, and what it is. It works on macOS, and on a Linux desktop with `notify-send`. Clicking it doesn't open the tab.
+
+- **Not for what you can see:** nothing comes for the tab in front, while a dashboard is in front, or for agents that were already waiting when Rex started. The dashboard can't tell whether the Rex app itself is behind another app, so the tab in front there counts as seen.
+- **At most one a minute.** Several agents share one.
+- **On the lock screen** it can be read like any other. `notify_text = false` leaves only the tab's name.
+- **It reads your agents while no dashboard is open,** every 15 seconds, and other machines every minute. If a notification can't be shown, such as on a server without a desktop, that stops until the next reload, and `rex server logs` says why.
+
+Rex for Mac can announce blocked, failed and finished programs by itself, while the app is in the background: see **Show system notifications**, **Blocked**, **Error** and **Done** in Settings > Notifications > Program Activity. Keep those on, and `notify = true` adds what Rex can't tell. If you get two for one agent, turn off notifications for **Done** there. If you'd rather have them all from here, or you're on Linux, where Rex has no app, use `notify = "all"` and turn Rex's off.
 
 ## Your data
 

@@ -9,7 +9,7 @@ local needs = require("wip.needs")
 local gather = require("wip.gather")
 
 -- Settings
-local KNOWN = { name = "string", refresh_seconds = "number", theme = { "string", "table" }, notify = "boolean" }
+local KNOWN = { name = "string", refresh_seconds = "number", theme = { "string", "table" }, notify = { "boolean", '"all"' } }
 local function wrong(given)
   local good, found = settings.check(given, KNOWN, { demo = true })
   return table.concat(found, "; "), good
@@ -24,6 +24,13 @@ same("isn't used", good.refresh_seconds, nil)
 same("and the others are", good.name, "Desk")
 same("several kinds", (wrong { theme = 1 }), "The setting theme in the Rex config should be text or a table")
 same("the tests' old demo setting is no problem", #config.WRONG, 0)
+
+same("a text that's a choice", (wrong { notify = "all" }), "")
+same(
+  "and one that isn't",
+  (wrong { notify = "some" }),
+  'The setting notify in the Rex config should be true or false or "all"'
+)
 
 -- Rex
 local lacking = { block_type = 1, tui = {} }
