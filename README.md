@@ -1,6 +1,6 @@
 # rex-wip
 
-One dashboard for all the coding agents you have running in [Rex](https://www.superlogical.com/rex): what each one is doing, and which ones are waiting for you. You can answer them from there too. There's a tour on [its page](https://asilachev.github.io/rex-wip/).
+One dashboard for all the coding agents you have running in [Rex](https://www.superlogical.com/rex): what each one is doing, and which ones are waiting for you. You can answer them from there too. There's a tour on [its page](https://rex-wip.silachev.com/).
 
 ![The dashboard: a list of agents sorted by what needs you, with one agent's details on the right](docs/images/list.png)
 
