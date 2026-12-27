@@ -7,7 +7,7 @@ One dashboard for all the coding agents you have running in [Rex](https://www.su
 It's a Rex block written in Lua, not a separate app. It covers the tabs on your machine and, over SSH, on any others you add.
 
 - **Sorted by what needs you.** Agents that asked something or want a permission come first, then the ones at work, then the rest.
-- **A summary of every agent,** taken from Claude Code's own recaps, or from what you asked Codex for, so you don't have to open a tab to remember what it was for.
+- **A summary of every agent,** taken from Claude Code's own recaps, or from what you asked the others for, so you don't have to open a tab to remember what it was for.
 - **Answer in place.** Type a reply or pick a choice, and it goes on to the next agent that's waiting.
 - **Works with the keyboard, the mouse and a phone.**
 
@@ -171,17 +171,38 @@ With `notify = true`, a system notification says which agent asked you something
 
 Rex for Mac can announce blocked, failed and finished programs by itself, while the app is in the background: see **Show system notifications**, **Blocked**, **Error** and **Done** in Settings > Notifications > Program Activity. Keep those on, and `notify = true` adds what Rex can't tell. If you get two for one agent, turn off notifications for **Done** there. If you'd rather have them all from here, or you're on Linux, where Rex has no app, use `notify = "all"` and turn Rex's off.
 
+## Which agents it knows
+
+| | Works or waits | Your prompt and its last message | Questions it ends with | Choices | Reply and close its tab |
+| --- | --- | --- | --- | --- | --- |
+| **Claude Code** | yes | yes, with its recaps | yes | yes | yes |
+| **Codex** | yes | yes | yes | in its tab | yes |
+| **Pi** | yes | yes | yes | in its tab | yes |
+| **Crush** | yes | yes, with `sqlite3` | yes, with `sqlite3` | in its tab | yes |
+| **OpenCode** | while it writes and when it's done, with `sqlite3` | yes, with `sqlite3` | yes, with `sqlite3` | in its tab, and it can't say that it waits | in its tab |
+| **Gemini CLI** | yes, from its title | yes, for the only one in a folder | the same | in its tab | in its tab |
+| **Others that report to Rex** | yes | no | no | in its tab | yes |
+
+`sqlite3` comes with macOS, and is a package on most Linux systems. It has to be on the machine where the agent runs.
+
+- **Nothing is guessed.** An agent that can't be matched to one session for certain shows its title and status only.
+- **Codex** is matched by its terminal's title, or by the files it has open. With two sessions of the same name in one folder, `/rename` in Codex tells them apart.
+- **Pi and Crush** are matched by the moment they start or finish their work, so one that you've just opened, resumed or interrupted shows its session from your next prompt on.
+- **OpenCode** is matched by its title and folder. While it runs a tool it may as well be waiting for your permission, so it's shown as quiet.
+- **Gemini CLI** is matched when it's the only one in its folder, from your first prompt on. It writes a prompt down when it answers, so the summary can lag.
+- **OpenCode and Gemini CLI** don't tell Rex when they're at their prompt, so nothing is typed into them, and their tabs aren't closed from here.
+
 ## Your data
 
-- Which agents run, and whether they work, comes from Rex. Summaries, messages and questions come from the agents' own files, which are only read: Claude Code's in `~/.claude`, and Codex's in `~/.codex` (the names of its sessions in `session_index.jsonl`, and the running ones in `sessions/`). Choices come from the screen of the agent's terminal. Other agents show their title and status message only.
-- Codex has no recaps, so its summary is your last prompt. A Codex agent is matched to its session by its terminal's title, or by the files it has open. When that isn't certain, such as with two sessions of the same name in one folder, it shows its title and status only; `/rename` in Codex tells them apart.
+- Which agents run, and whether they work, comes from Rex. Summaries, messages and questions come from the agents' own files, which are only read: Claude Code's in `~/.claude`, Codex's in `~/.codex` (the names of its sessions in `session_index.jsonl`, and the running ones in `sessions/`), Pi's in `~/.pi/agent/sessions`, Crush's in the `crush.db` it has open, OpenCode's in `~/.local/share/opencode/opencode.db` and Gemini CLI's in `~/.gemini/tmp`. Choices come from the screen of the agent's terminal. Other agents show their title and status message only.
+- Only Claude Code writes recaps, so the summary of the others is your last prompt.
 - Nothing is sent anywhere, except between your machine and the ones you add.
 - What you've looked at is kept in `~/.local/state/rex-wip.json`: session IDs and times, your choice of list and the CPU rate.
 - Agents can read the list too, with `rex block call -b BLOCK agents '{}'`.
 
 ## Development
 
-`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `tabs.lua`, `collect.sh`, `codex.sh` and `cpu.sh` are also what runs on your other machines, sent over SSH each time.
+`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `tabs.lua`, `collect.sh`, `cpu.sh`, `common.sh` and the script of each agent in `readers.lua` are also what runs on your other machines, sent over SSH each time. `readers.lua` says how to add an agent.
 
 ```sh
 scripts/check.sh   # lint and tests, the same as CI

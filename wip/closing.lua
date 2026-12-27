@@ -22,6 +22,8 @@ function closing.refusal(rows, row)
       return other == row and "Only a quiet tab can be closed from here."
         or "Another agent in this tab is at work or needs you."
     end
+    -- It may have started to work since the last look.
+    if other.silent then return "An agent in this tab doesn't tell Rex whether it works. Close it there." end
   end
   if not row.look then return "What runs in this tab can't be read, so it can't be closed from here." end
   if row.look.own then return "The dashboard is open in this tab." end

@@ -1,6 +1,7 @@
 -- What each agent is for, what it needs and which group it belongs in.
 local config = require("wip.config")
 local gather = require("wip.gather")
+local readers = require("wip.readers")
 local text = require("wip.text")
 local message = require("wip.message")
 local asks = require("wip.asks")
@@ -18,7 +19,7 @@ local function read_so_far(c) return c and c.size and c.size .. ":" .. (c.now or
 local function recap_args(rows, claude)
   local args = {}
   for _, row in ipairs(rows) do
-    if row.pid > 0 and not gather.is_codex(row) then
+    if row.pid > 0 and not gather.reader_of(row, readers.LIST) then
       args[#args + 1] = row.pid .. ":" .. read_so_far(claude[tostring(row.pid)])
     end
   end
@@ -71,7 +72,9 @@ local function read_recaps(machine, rows, text)
       c.elsewhere = true
     elseif c and kind == "acted" then
       c.acted = rex.time.parse(value)
-      if c.acted then c.known, c.fresh = true, nil end
+      if c.acted then
+        c.known, c.fresh = true, nil
+      end
     elseif c then
       -- One agent's odd line doesn't take the others down with it.
       local data = decode(value)
@@ -271,7 +274,7 @@ local function state_of(row, now)
   return (row.group == "needs" and "waiting " or "quiet for ") .. long_age(now - row.updated)
 end
 
-local function can_type(row) return not row.other and not row.stuck end
+local function can_type(row) return not row.other and not row.stuck and not row.silent end
 
 -- Whether its choices were read, and none of them is on its way.
 local function can_choose(row) return row.state == "blocked" and row.choice ~= nil and not shared.answered[row.id] end
