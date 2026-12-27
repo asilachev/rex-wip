@@ -136,11 +136,12 @@ local function look(gather, session_id, block_id, kind)
   return screen and not screen.id and prompt.read(screen.content, kind) or nil
 end
 
--- Adds the choices to the rows that wait for one. The time of the report tells
--- two prompts with the same words apart.
+-- Adds the choices to the rows that wait for one. Only Claude Code's: in another
+-- program that looks the same, a digit could do something else. The time of the
+-- report tells two prompts with the same words apart.
 function prompt.attach(gather, rows)
   for _, row in ipairs(rows) do
-    if row.state == "blocked" and row.updated_at then
+    if row.app == "claude-code" and row.state == "blocked" and row.updated_at then
       row.choice = look(gather, row.session_id, row.block_id, row.kind)
       if row.choice then row.choice.at = row.updated_at end
     end

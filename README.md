@@ -7,7 +7,7 @@ One dashboard for all the coding agents you have running in [Rex](https://www.su
 It's a Rex block written in Lua, not a separate app. It covers the tabs on your machine and, over SSH, on any others you add.
 
 - **Sorted by what needs you.** Agents that asked something or want a permission come first, then the ones at work, then the rest.
-- **A summary of every agent,** taken from Claude Code's own recaps, so you don't have to open a tab to remember what it was for.
+- **A summary of every agent,** taken from Claude Code's own recaps, or from what you asked Codex for, so you don't have to open a tab to remember what it was for.
 - **Answer in place.** Type a reply or pick a choice, and it goes on to the next agent that's waiting.
 - **Works with the keyboard, the mouse and a phone.**
 
@@ -58,7 +58,7 @@ To let `enter` open an agent's tab, turn on **Remote Control** in the Rex app (S
 
 **Details** of the selected agent: its summary, the background tasks it's running, its last message with tables and code, what it asks, and the box for your reply. A long message is shortened to keep the reply box in view; `right` shows the rest.
 
-**Footer:** the shortcuts, which you can also click, or a notice such as "Sent to search".
+**Footer:** the shortcuts, which you can also click, or a notice such as "Sent to search". A problem shows there too: Claude Code's files or Rex can't be read, or a setting is wrong.
 
 ### A row
 
@@ -117,7 +117,7 @@ A click selects an agent, and a second click goes to its tab.
 
 ## Settings
 
-All of them are optional and go next to `dir`:
+All of them are optional and go next to `dir`. The dashboard names a setting it doesn't know or can't use:
 
 | Setting | Default | |
 | --- | --- | --- |
@@ -166,14 +166,15 @@ Rex for Mac can announce blocked, failed and finished programs by itself, while 
 
 ## Your data
 
-- Which agents run, and whether they work, comes from Rex. Summaries, messages and questions come from Claude Code's files in `~/.claude`, and choices from the screen of the agent's terminal. Other agents, such as Codex, show their title and status message only.
+- Which agents run, and whether they work, comes from Rex. Summaries, messages and questions come from the agents' own files, which are only read: Claude Code's in `~/.claude`, and Codex's in `~/.codex` (the names of its sessions in `session_index.jsonl`, and the running ones in `sessions/`). Choices come from the screen of the agent's terminal. Other agents show their title and status message only.
+- Codex has no recaps, so its summary is your last prompt. A Codex agent is matched to its session by its terminal's title, or by the files it has open. When that isn't certain, such as with two sessions of the same name in one folder, it shows its title and status only; `/rename` in Codex tells them apart.
 - Nothing is sent anywhere, except between your machine and the ones you add.
 - What you've looked at is kept in `~/.local/state/rex-wip.json`: session IDs and times, your choice of list and the CPU rate.
 - Agents can read the list too, with `rex block call -b BLOCK agents '{}'`.
 
 ## Development
 
-`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `collect.sh` and `cpu.sh` are also what runs on your other machines, sent over SSH each time.
+`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `collect.sh`, `codex.sh` and `cpu.sh` are also what runs on your other machines, sent over SSH each time.
 
 ```sh
 scripts/check.sh   # lint and tests, the same as CI

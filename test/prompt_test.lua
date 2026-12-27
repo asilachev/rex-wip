@@ -159,12 +159,16 @@ rex.exec = function(argv)
 end
 local function answer(n, change)
   reset()
-  local row = { state = "blocked", kind = "permission", updated_at = 7, session_id = "s", block_id = "b" }
+  local row = { app = "claude-code", state = "blocked", kind = "permission", updated_at = 7, session_id = "s", block_id = "b" }
   prompt.attach(gather, { row })
   if change then change() end
   local got = prompt.answer(gather, { session_id = "s", block_id = "b", pid = 5, n = n, choice = row.choice })
   return got.result .. ": " .. table.concat(pressed, ", ")
 end
+reset()
+local other = { app = "codex", state = "blocked", kind = "permission", updated_at = 7 }
+prompt.attach(gather, { other })
+same("another program's prompt isn't read, even if it looks the same", other.choice, nil)
 same("a choice is one key", answer(3), "sent: input 3")
 same("a changed command is never answered", answer(1, function() shown = command("rm -rf /") end), "changed: ")
 same("nor a choice with other words", answer(3, function() shown = COMMAND:gsub("3%. No", "3. Yes") end), "changed: ")

@@ -45,7 +45,16 @@ place() {
 for arg; do
   pid=${arg%%:*}; seen=${arg#*:}; now=${seen#*:}; seen=${seen%%:*}
   meta=$root/sessions/$pid.json
-  [ -f "$meta" ] || continue
+  if [ ! -f "$meta" ]; then
+    # Over SSH or in a container, an agent's files are there and not here.
+    name=$(ps -o comm= -p "$pid" 2>/dev/null)
+    case ${name##*/} in
+      ssh | autossh | mosh* | et | docker* | podman* | kubectl | limactl | orb* | tmux* | screen | zellij)
+        printf '%s\telsewhere\t%s\n' "$pid" "${name##*/}"
+        ;;
+    esac
+    continue
+  fi
   session=$(tr -d '\n' <"$meta")
   printf '%s\tsession\t%s\n' "$pid" "$session"
   start=$(printf '%s\n' "$session" | sed -n 's/.*"cwd" *: *"\([^"\\]*\)".*/\1/p')
@@ -64,6 +73,9 @@ for arg; do
       recap=$(grep -F '"subtype":"away_summary"' "$file" | tail -n 1)
     prompt=$(tail -c "+$from" "$file" | grep -F '"type":"last-prompt"' | tail -n 1)
     replies=$(tail -c "+$from" "$file" | grep -F '"type":"assistant"')
+    # Without any, the format may have changed, so make sure.
+    [ -z "$replies$seen" ] && [ "$from" -gt 1 ] &&
+      replies=$(grep -F '"type":"assistant"' "$file" | tail -n 1)
     acted=$(printf '%s\n' "$replies" | tail -n 1 | grep -o '"timestamp":"[0-9T:.Z-]*"' |
       tail -n 1 | cut -d '"' -f 4)
     said=$(printf '%s\n' "$replies" | grep -F '"type":"text"' | tail -n 1)

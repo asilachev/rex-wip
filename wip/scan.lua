@@ -5,9 +5,11 @@ local gather = require("wip.gather")
 local prompt = require("wip.prompt")
 local text = require("wip.text")
 local agents = require("wip.agents")
+local codex = require("wip.codex")
 local memory = require("wip.memory")
 local cpu = require("wip.cpu")
 local remote = require("wip.remote")
+local trouble = require("wip.trouble")
 local actions = require("wip.actions")
 local announce = require("wip.announce")
 
@@ -19,8 +21,7 @@ local read_file, run_on = remote.read_file, remote.run_on
 local function scan()
   if shared.busy then return end
   shared.busy = true
-  local here = MACHINES[1]
-  local complete = true -- without what Claude Code recorded, who waits isn't known
+  local here, failed = MACHINES[1], nil
   local ok, err = pcall(function()
     if not shared.recalled then
       shared.recalled = true
@@ -38,8 +39,8 @@ local function scan()
       end
       return
     end
-    local rows
-    rows, here.front, shared.visible, here.sessions = gather.agents()
+    local rows, blind
+    rows, here.front, shared.visible, here.sessions, blind = gather.agents()
     prompt.attach(gather, rows)
     local args = recap_args(rows, here.claude)
     local recorded = ""
@@ -50,32 +51,46 @@ local function scan()
       end
       local r, problem = rex.exec(argv, { timeout = 20 })
       if r and r.ok then
-        recorded, shared.problem = r.stdout, nil
+        recorded = r.stdout
       else
-        shared.problem = "Could not read recaps: " .. clean(problem or r.stderr)
-        complete = false
+        failed = ("Can't read the agents' files on %s: %s"):format(here.name, clean(problem or r.stderr))
       end
     end
     read_recaps(here, rows, recorded)
+    local asked = gather.codex_args(rows, here.claude)
+    if #asked > 0 then
+      local r, problem = rex.exec({ "/bin/sh", settings.dir .. "/wip/codex.sh", unpack(asked) }, { timeout = 20 })
+      if r and r.ok then
+        codex.read(here, rows, r.stdout)
+      else
+        failed = ("Can't read Codex's files on %s: %s"):format(here.name, clean(problem or r.stderr))
+      end
+    end
+    trouble.look(here, rows, blind, now)
     publish(here, rows, now)
   end)
   shared.busy, shared.loaded = false, true
-  if not ok then shared.problem = clean(err) end
+  shared.failed = not ok and here.name .. " can't be read: " .. clean(err) or failed
   rebuild()
-  if ok and complete then announce.look() end
+  -- Without what the agents recorded, who waits isn't known.
+  if not shared.failed then announce.look() end
 end
 
 local READ = [[
-local rows, front, _, sessions = gather.agents(true)
+local rows, front, _, sessions, blind = gather.agents(true)
 prompt.attach(gather, rows)
 local argv = { "/bin/sh", "-c", data.collect, "sh" }
 for _, row in ipairs(rows) do
-  if row.pid > 0 then argv[#argv + 1] = row.pid .. ":" .. (data.sizes[tostring(row.pid)] or "") end
+  if row.pid > 0 and not gather.is_codex(row) then argv[#argv + 1] = row.pid .. ":" .. (data.sizes[tostring(row.pid)] or "") end
 end
 local r = #argv > 4 and rex.exec(argv, { timeout = 15 })
+argv = { "/bin/sh", "-c", data.codex, "sh" }
+for _, arg in ipairs(gather.codex_args(rows, data.known)) do argv[#argv + 1] = arg end
+local x = #argv > 4 and rex.exec(argv, { timeout = 15 })
 local c = rex.exec({ "/bin/sh", "-c", data.cpu }, { timeout = 10 })
 print(rex.json.encode{
-  rows = rows, front = front, sessions = sessions, recaps = r and r.stdout or "", cpu = c and c.stdout or "",
+  rows = rows, front = front, sessions = sessions, blind = blind, recaps = r and r.stdout or "",
+  codex = x and x.ok and x.stdout or nil, cpu = c and c.stdout or "",
 })
 ]]
 
@@ -83,19 +98,30 @@ local function scan_remote(machine)
   machine.busy, machine.asked = true, rex.time.now()
   machine.collect = machine.collect or read_file("collect.sh")
   machine.cpu_script = machine.cpu_script or read_file("cpu.sh")
-  local sizes = { none = "" }
+  machine.codex_script = machine.codex_script or read_file("codex.sh")
+  local sizes, known = { none = "" }, { none = {} }
   for pid, c in pairs(machine.claude) do
     sizes[pid] = agents.read_so_far(c)
+    if c.mark then known[pid] = { size = c.size, file = c.file, mark = c.mark } end
   end
-  run_on(machine, { collect = machine.collect, cpu = machine.cpu_script, sizes = sizes }, READ, function(answer, err)
+  local data = {
+    collect = machine.collect,
+    codex = machine.codex_script,
+    cpu = machine.cpu_script,
+    sizes = sizes,
+    known = known,
+  }
+  run_on(machine, data, READ, function(answer, err)
     machine.busy = false
     local now = rex.time.now()
     machine.next = now + (answer and config.REMOTE_REFRESH or 30)
-    machine.problem = err
+    machine.problem, machine.trouble = err, nil
     if answer then
       local ok, bad = pcall(function()
         machine.front, machine.sessions = answer.front or {}, answer.sessions
         read_recaps(machine, answer.rows, answer.recaps)
+        if answer.codex then codex.read(machine, answer.rows, answer.codex) end
+        trouble.look(machine, answer.rows, answer.blind, now)
         cpu.read_cpu(machine, answer.cpu or "")
         publish(machine, answer.rows, now)
       end)
