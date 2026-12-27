@@ -36,6 +36,8 @@ Then load it, and press `ctrl+b` `a`:
 rex config reload
 ```
 
+To update it later, run `git -C ~/.config/rex/rex-wip pull` and reload again. [`CHANGELOG.md`](CHANGELOG.md) says what's new.
+
 To let `enter` open an agent's tab, turn on **Remote Control** in the Rex app (Settings > General). The app only changes tabs when asked directly.
 
 ## The parts
@@ -116,11 +118,8 @@ All of them are optional and go next to `dir`:
 | `remote_refresh_seconds` | `10` | How often the others are |
 | `stale_days` | `2` | After how many days without news an agent counts as quiet |
 | `colors` | Nord | Any of the names in [`wip/style.lua`](wip/style.lua), for example `{ card = "#1b1e26" }` |
-| `demo` | `false` | Shows made-up agents instead of yours |
 
 **Other machines** need SSH keys that work without a password, and Rex 1.0 or later. There's nothing to install on them. If one can't be reached, the dashboard says so and keeps what it last knew.
-
-**Demo mode** plays a short scene and reads none of your sessions or files. It changes only the dashboard: Rex's own sidebar still shows your real tabs.
 
 ## Your data
 
@@ -135,13 +134,14 @@ All of them are optional and go next to `dir`:
 
 ```sh
 scripts/check.sh   # lint and tests, the same as CI
-scripts/shots.sh   # the screenshots, from demo mode in a container
+scripts/shots.sh   # the screenshots, from made-up agents in a container
+scripts/live.sh    # compares the published site with site/
 ```
 
-`site/` is the landing page. It's plain HTML and CSS, and a push to `master` publishes it. Its fonts, Inter and Geist Mono, are under the SIL Open Font License (`site/fonts/OFL-*.txt`).
+`site/` is the landing page. It's plain HTML and CSS, and a push to `master` publishes it. Its fonts, Inter and Geist Mono, are under the SIL Open Font License ([sources and licences](site/fonts/SOURCES.md)).
 
 After a change, `rex config reload` updates the dashboards that are open.
 
 ## Licence
 
-[MIT](LICENSE). This is an unofficial project, not made by the people behind Rex or Claude Code. The colours are from [Nord](https://www.nordtheme.com), and the graphs are drawn the way [btop](https://github.com/aristocratos/btop) draws them.
+[MIT](LICENSE), for everything but the fonts in `site/fonts`. This is an unofficial project, not made by the people behind Rex or Claude Code. The colours are from [Nord](https://www.nordtheme.com), and the graphs are drawn the way [btop](https://github.com/aristocratos/btop) draws them.

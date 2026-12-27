@@ -1,0 +1,41 @@
+# Design
+
+The reference is the design file, `~/Graphics/rex-wip.pen`, on the owner's Mac. It holds the
+screens, their states, the named parts, the logo and the landing page. `README parts` and
+`README row` are exported by hand to `docs/images/parts.png` and `docs/images/parts-row.png`; every
+other image comes from `scripts/shots.sh`, except `site/og.png`, made for the announcement.
+
+## The parts
+
+Use these names in code, issues and docs. The README describes each one.
+
+| Part | Holds |
+| --- | --- |
+| Header | Counts, Away note, Machines |
+| List | Rows in three groups: Needs you, Working, Quiet |
+| Row | Dot, tab name, folder tag with the branch, machine tag, age, then three lines of text |
+| Details | Summary with the running tasks, last message, what it asks, Reply box; in that order |
+| Footer | The shortcuts, or a Notice |
+
+## Limits set by Rex
+
+- A draw that takes over 250 ms is stopped, so drawing stays cheap: read and measure on timers.
+- Rex stretches the background of the cells at the edge into the window's margin, so a highlight
+  stays one column away from the edge.
+
+## Taste
+
+The owner's feedback, all from 2026-12-26 and 2026-12-27:
+
+- **A list, not cards:** it fits smaller screens and suits the keyboard.
+- **No tree or timeline lines** in the list.
+- **Not too condensed:** a full row has a summary, in three lines. One-line rows are for the compact
+  list.
+- **Simple shortcuts:** single keys, such as `c` and `/`.
+- **CPU use only in the header,** one graph per machine drawn like btop's, none per agent.
+- **Sections in Details are divided,** with yellow headings, so they don't blend into the text.
+- **A working agent's dot pulses** slowly.
+- **Bright gradients** behind images, never white.
+- **A window on the landing page** has a gap below it, or runs under the edge; it never ends exactly
+  on it.
+- **The logo** follows the house wordmark, with a green square centred on the letters' height.

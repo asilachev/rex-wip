@@ -1,1 +1,5 @@
 .DS_Store
+.env
+.claude/worktrees/
+.claude/settings.local.json
+media/
