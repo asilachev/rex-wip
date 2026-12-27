@@ -92,19 +92,32 @@ local function plain_tab(session_id, window, tab, session)
   }
 end
 
+-- Whether an app shows the session. Without one its tab in front is in front of nobody.
+-- Commands and agents attach too, and don't look. A server that can't say counts as yes.
+local function is_watched(session_id)
+  local answer = rex.call("session.list_clients", { session_id = session_id })
+  if not answer then return true end
+  for _, client in ipairs(answer.clients or {}) do
+    local kind = client.info and client.info.kind
+    if client.connection_state ~= "lost" and kind ~= "cli" and kind ~= "agent" then return true end
+  end
+  return false
+end
+
 -- One row per program that reports a status, in every session of this server.
 -- Also which panes are in front, and whether a dashboard is.
 function gather.agents(attach)
   local rows, front, visible = {}, {}, false
   local sessions = assert(rex.call("session.list", {}))
   for _, session in ipairs(sessions.sessions or {}) do
+    local watched = is_watched(session.session_id)
     -- Older servers answer only about a session this connection is attached to.
     if attach then rex.call("session.attach", { session_id = session.session_id }) end
     local view = rex.call("session.view", { session_id = session.session_id })
     local tabs, busy = {}, {}
     local session_name = clean(session.label)
     for i, w in ipairs(view and view.windows or {}) do
-      if w.window_id == view.active_window_id then
+      if watched and w.window_id == view.active_window_id then
         for _, layer in ipairs(w.layers or {}) do
           for _, b in ipairs(layer.state ~= "minimized" and layer.blocks or {}) do
             if b.creator_name == "asilachev.wip" then visible = true end
@@ -118,7 +131,7 @@ function gather.agents(attach)
       tabs[w.window_id] = { window_id = w.window_id, number = i, name = name, panes = panes }
       for _, pane in ipairs(panes) do
         -- Any pane showing in the tab in front counts as looked at.
-        if w.window_id == view.active_window_id and not pane.hidden then front[pane.block_id] = true end
+        if watched and w.window_id == view.active_window_id and not pane.hidden then front[pane.block_id] = true end
         if #panes > 1 then
           local title = ask(session.session_id, pane.block_id, "title")
           pane.title = clean(title and title.title)

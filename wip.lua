@@ -10,6 +10,7 @@ local agents = require("wip.agents")
 local control = require("wip.control")
 local editor = require("wip.editor")
 local screen = require("wip.screen")
+local style = require("wip.style")
 require("wip.scan")
 
 local shared = config.shared
@@ -23,6 +24,7 @@ local Wip = rex.block_type {
 }
 
 function Wip:create()
+  if style.problem then shared.say(style.problem, true) end
   self.all, self.rows, self.places, self.top, self.beat, self.down = {}, {}, {}, 0, 0, 0
   sync(self)
   self:every(0.5, function() sync(self) end)

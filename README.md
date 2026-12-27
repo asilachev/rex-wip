@@ -64,7 +64,7 @@ To let `enter` open an agent's tab, turn on **Remote Control** in the Rex app (S
 
 ![A row up close, and what the colours of its dot mean](docs/images/parts-row.png)
 
-The folder tag shows where the agent was started, and its git branch unless that's `main`, `master` or `develop`. Below the name come three lines: the question or the summary, then some context in the room that's left. The dot pulses while the agent works.
+The folder tag shows where the agent works, and its git branch unless that's `main`, `master` or `develop`. It follows an agent that moves to another repository or a git worktree, and a worktree goes by its repository's name. Below the name come three lines: the question or the summary, then some context in the room that's left. The dot pulses while the agent works.
 
 ### Replying
 
@@ -126,9 +126,43 @@ All of them are optional and go next to `dir`:
 | `refresh_seconds` | `5` | How often this machine's agents are read |
 | `remote_refresh_seconds` | `10` | How often the others are |
 | `stale_days` | `2` | After how many days without news an agent counts as quiet |
-| `colors` | Nord | Any of the names in [`wip/style.lua`](wip/style.lua), for example `{ card = "#1b1e26" }` |
+| `notify` | `false` | `true` sends a [notification](#notifications) when an agent starts to need you, `"all"` also when it's blocked or failed |
+| `notify_text` | `true` | `false` keeps what the agent asks out of the notification |
+| `theme` | `"nord"` | The colours: a [theme](#themes), or one for each appearance of the app |
+| `theme_background` | `false` | `true` paints the theme's own background instead of leaving Rex's |
+| `colors` | none | Single colours that win over the theme's, by the names in [`wip/themes/nord.lua`](wip/themes/nord.lua), for example `{ card = "#1b1e26" }` |
+
+### Themes
+
+| Theme | For |
+| --- | --- |
+| `nord` | Dark and light: it follows the app's appearance |
+| `terminal` | Dark and light, with your terminal's own 16 colours, and greys for quieter text and backgrounds |
+| `catppuccin-mocha`, `tokyo-night`, `gruvbox-dark` | A dark background |
+| `catppuccin-latte`, `gruvbox-light` | A light background |
+
+To follow the app's appearance with two of them, give both:
+
+```lua
+theme = { light = "gruvbox-light", dark = "tokyo-night" }
+```
+
+A theme changes the text and highlights, and the background stays Rex's. So pick one that suits it, or set `theme_background = true`.
+
+**To add a theme,** copy [`wip/themes/gruvbox-dark.lua`](wip/themes/gruvbox-dark.lua) in the same folder and change its 12 colours; the file's name is the theme's. The backgrounds of tags, code and the selected agent are mixed from them, unless the file sets `card`, `code`, `folder_card` or `host_card`. A file can also hold two sets, `light` and `dark`, as `nord.lua` does. `scripts/check.sh` tells you when a text is too faint to read.
 
 **Other machines** need SSH keys that work without a password, and Rex 1.0 or later. There's nothing to install on them. If one can't be reached, the dashboard says so and keeps what it last knew.
+
+### Notifications
+
+With `notify = true`, a system notification says which agent asked you something or has a next step for you, and what it is. It works on macOS, and on a Linux desktop with `notify-send`. Clicking it doesn't open the tab.
+
+- **Not for what you can see:** nothing comes for the tab in front, while a dashboard is in front, or for agents that were already waiting when Rex started. The dashboard can't tell whether the Rex app itself is behind another app, so the tab in front there counts as seen.
+- **At most one a minute.** Several agents share one.
+- **On the lock screen** it can be read like any other. `notify_text = false` leaves only the tab's name.
+- **It reads your agents while no dashboard is open,** every 15 seconds, and other machines every minute. If a notification can't be shown, such as on a server without a desktop, that stops until the next reload, and `rex server logs` says why.
+
+Rex for Mac can announce blocked, failed and finished programs by itself, while the app is in the background: see **Show system notifications**, **Blocked**, **Error** and **Done** in Settings > Notifications > Program Activity. Keep those on, and `notify = true` adds what Rex can't tell. If you get two for one agent, turn off notifications for **Done** there. If you'd rather have them all from here, or you're on Linux, where Rex has no app, use `notify = "all"` and turn Rex's off.
 
 ## Your data
 
@@ -153,4 +187,4 @@ After a change, `rex config reload` updates the dashboards that are open.
 
 ## Licence
 
-[MIT](LICENSE), for everything but the fonts in `site/fonts`. This is an unofficial project, not made by the people behind Rex or Claude Code. The colours are from [Nord](https://www.nordtheme.com), and the graphs are drawn the way [btop](https://github.com/aristocratos/btop) draws them.
+[MIT](LICENSE), for everything but the fonts in `site/fonts`. This is an unofficial project, not made by the people behind Rex or Claude Code. The colours are from [Nord](https://www.nordtheme.com), [Catppuccin](https://github.com/catppuccin/palette), Tokyo Night ([VS Code](https://github.com/tokyo-night/tokyo-night-vscode-theme) and [Neovim](https://github.com/folke/tokyonight.nvim)) and [Gruvbox](https://github.com/morhetz/gruvbox), some of them darker or lighter so that text stays readable, and the graphs are drawn the way [btop](https://github.com/aristocratos/btop) draws them.

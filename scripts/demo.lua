@@ -235,7 +235,7 @@ function demo.scene(now, machine)
       end
       local c = {
         name = a.name,
-        cwd = "/demo/" .. a.folder,
+        folder = a.folder,
         branch = a.branch or "main",
         session = id,
         what = a.what,

@@ -17,9 +17,18 @@ Use these names in code, issues and docs. The README describes each one.
 | Details | Summary with the running tasks, last message, what it asks or wants to do, Reply box with your reply or the choices; in that order |
 | Footer | The shortcuts, or a Notice |
 
+## Colours
+
+In every theme amber or yellow is you, blue is work, green is done and red is bad (#1).
+`test/theme_test.lua` asks for a contrast of 4.5:1 for text and 3:1 for faint text, dots and graphs.
+Nord's dark red and tags are a little below that, because the default keeps its look. The dividers
+aren't checked: they carry no meaning.
+
 ## Limits set by Rex
 
 - A draw that takes over 250 ms is stopped, so drawing stays cheap: read and measure on timers.
+- Rex picks a `{ light, dark }` colour by the scheme its client sets on the block, or else by how
+  bright the block's background is. Without either it's dark.
 - Rex stretches the background of the cells at the edge into the window's margin, so a highlight
   stays one column away from the edge.
 
