@@ -23,10 +23,13 @@ local function run_on(machine, data, code, done)
   rex.after(0, function()
     machine.gather = machine.gather or read_file("gather.lua")
     machine.prompt = machine.prompt or read_file("prompt.lua")
+    machine.tabs = machine.tabs or read_file("tabs.lua")
     local script = "local gather = (function()\n"
       .. machine.gather
       .. "\nend)()\nlocal prompt = (function()\n"
       .. machine.prompt
+      .. "\nend)()\nlocal tabs = (function()\n"
+      .. machine.tabs
       .. "\nend)()\n"
       .. "local data = rex.json.decode("
       .. literal(rex.json.encode(data))

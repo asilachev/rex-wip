@@ -59,6 +59,7 @@ local function panes_of(window)
 end
 
 local SHELLS = { zsh = true, bash = true, fish = true, sh = true, nu = true, login = true }
+gather.SHELLS = SHELLS
 
 -- A tab without an agent, as one row that says what's running in it.
 local function plain_tab(session_id, window, tab, session)

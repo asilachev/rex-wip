@@ -1,10 +1,12 @@
--- What reaches out of the dashboard: opening an agent's tab, and sending it a reply or a choice.
+-- What reaches out of the dashboard: opening an agent's tab, and sending it a reply or a choice,
+-- and closing a tab.
 local config = require("wip.config")
 local text = require("wip.text")
 local agents = require("wip.agents")
 local remote = require("wip.remote")
 local gather = require("wip.gather")
 local prompt = require("wip.prompt")
+local tabs = require("wip.tabs")
 
 local shared, demo = config.shared, config.demo
 local clean = text.clean
@@ -235,8 +237,47 @@ local function choose(row, choice, n)
   end)
 end
 
+local CLOSE = [[
+rex.call("session.attach", { session_id = data.session_id })
+print(rex.json.encode(tabs.close(gather, data)))
+]]
+
+-- Closes a row's tab, if it's still as it was when you were asked (mark). The machine
+-- it runs on checks that and closes it in one step.
+local function close_tab(row, mark)
+  local name, id = name_of(shared.rows, row), row.tab.window_id
+  local function finish(answer, err)
+    local result = answer and answer.result
+    if result == "closed" or result == "gone" then
+      local left = {}
+      for _, other in ipairs(row.machine.rows) do
+        if not other.tab or other.tab.window_id ~= id then left[#left + 1] = other end
+      end
+      row.machine.rows = left
+      rebuild()
+      shared.say(result == "closed" and "Closed " .. name or name .. " was closed already.")
+    elseif result == "changed" then
+      shared.say("Not closed: something changed in " .. name .. ".", true)
+    else
+      shared.say("Maybe not closed, so check it: " .. clean(answer and answer.err or err), true)
+    end
+  end
+  if demo then
+    demo.close(row.id)
+    return finish { result = "closed" }
+  end
+  local data = { session_id = row.session_id, window_id = id, mark = mark }
+  if not row.machine.remote then return finish(tabs.close(gather, data)) end
+  shared.say("Closing " .. name .. "…")
+  run_on(row.machine, data, CLOSE, function(answer, err)
+    finish(answer, err)
+    row.machine.next = 0
+  end)
+end
+
 return {
   go_to = go_to,
   deliver = deliver,
   choose = choose,
+  close_tab = close_tab,
 }
