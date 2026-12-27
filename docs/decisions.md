@@ -3,6 +3,27 @@
 The owner's decisions about this project, newest first. Decisions about how it looks are in
 [`docs/design.md`](design.md).
 
+## 2026-12-27 · What 0.2.0 adds
+
+> let's do it all
+
+Themes, notifications, choices, closing tabs, Codex and the rest came from one list of suggestions,
+and the owner took all of it. An agent chose these parts, and the owner can change them:
+
+- **Notifications are off by default** and leave blocked and failed programs to Rex's own (#3).
+- **A choice needs `r` first,** goes only to the exact prompt that was on screen, and only Claude
+  Code's prompts are read (#2).
+- **Closing a tab takes `x`, then `y`,** works only on quiet tabs and has no undo (#7).
+- **A click never picks a choice or confirms a close,** so on a phone both need a keyboard.
+- **A lasting problem replaces the shortcuts** in the footer until it's fixed (#5).
+
+## 2026-12-27 · Other agents than Claude Code
+
+> shall we add support of codex, pi, gemini cli, opencode, etc ?
+
+Codex first (#6), then the others (#9). An agent is matched to its files only when that's certain;
+otherwise it shows what Rex knows.
+
 ## 2026-12-27 · No demo setting
 
 > remove "demo" key

@@ -39,9 +39,8 @@ local function others(rows, row)
   for _, pane in ipairs(row.tab.panes or {}) do
     if row.other or pane.block_id ~= row.block_id then
       local runs = row.look.runs[pane.block_id]
-      local name = names[pane.block_id]
-        or (runs == nil or runs == "" or SHELLS[runs]) and (runs and "shell" or "something else")
-        or runs
+      local known = runs and runs ~= ""
+      local name = names[pane.block_id] or not known and "something else" or SHELLS[runs] and "shell" or runs
       local place = pane.place and ", " .. pane.place -- name_of adds it when agents share a tab
       if place and name:sub(-#place) == place then name = name:sub(1, -#place - 1) end
       out[#out + 1] = (pane.place and pane.place .. ": " or "") .. name .. (pane.hidden and " (hidden)" or "")

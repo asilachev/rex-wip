@@ -19,7 +19,8 @@ it, so Claude Code, Codex and any other agent read the same rules.
 
 | Doc | Contains |
 | --- | --- |
-| [`README.md`](README.md) | What it does, the names of its parts, the keys, the settings and where its data comes from |
+| [`README.md`](README.md) | What it does, the names of its parts, the keys and where its data comes from |
+| [`docs/settings.md`](docs/settings.md) | Every setting, with examples |
 | [`docs/design.md`](docs/design.md) | The design file, the parts, what Rex limits and the owner's taste |
 | [`docs/decisions.md`](docs/decisions.md) | The owner's decisions |
 | [`CHANGELOG.md`](CHANGELOG.md) | The versions |
@@ -66,7 +67,7 @@ docker run --rm -v "$PWD":/r:ro -w /r debian:stable-slim sh -c \
 | Path | Contains |
 | --- | --- |
 | `wip.lua` | The block: its timers, mouse, paste and the `agents` method |
-| `wip/` | A module for each job. `config` has the settings and what the others share (a new setting needs its line in `KNOWN`), `trouble` says what can't be read, `scan` reads the machines, `agents` sorts them, `asks` tells whether a sentence asks something of you, `control` and `actions` handle keys, `closing` says which tabs may be closed, `screen` draws with `list`, `details` and `page`, `notify` decides what to announce and `announce` sends it |
+| `wip/` | A module for each job. `config` has the settings and what the others share (a new setting needs its line in `KNOWN`, in `docs/settings.md` and in the README), `trouble` says what can't be read, `scan` reads the machines, `agents` sorts them, `asks` tells whether a sentence asks something of you, `control` and `actions` handle keys, `closing` says which tabs may be closed, `screen` draws with `list`, `details` and `page`, `notify` decides what to announce and `announce` sends it |
 | `wip/themes/` | A file of colours for each theme. `wip/theme.lua` picks one from the settings and mixes the backgrounds |
 | `wip/readers.lua` | The agents besides Claude Code whose files can be read, and how to add one |
 | `wip/gather.lua`, `wip/prompt.lua`, `wip/tabs.lua`, `wip/*.sh` | What runs on each machine. `collect.sh` reads Claude Code's files, `cpu.sh` the load, and `codex.sh`, `pi.sh`, `crush.sh`, `opencode.sh` and `gemini.sh` those agents' files, with `common.sh` in front |
