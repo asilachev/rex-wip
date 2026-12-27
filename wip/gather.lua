@@ -93,14 +93,17 @@ local function plain_tab(session_id, window, tab, session)
 end
 
 -- One row per program that reports a status, in every session of this server.
--- Also which panes are in front, and whether a dashboard is.
+-- Also which panes are in front, whether a dashboard is, how many sessions there are, and
+-- whether Rex answered none of the questions about what runs in them.
 function gather.agents(attach)
   local rows, front, visible = {}, {}, false
+  local viewed, asked, answered = 0, 0, 0
   local sessions = assert(rex.call("session.list", {}))
   for _, session in ipairs(sessions.sessions or {}) do
     -- Older servers answer only about a session this connection is attached to.
     if attach then rex.call("session.attach", { session_id = session.session_id }) end
     local view = rex.call("session.view", { session_id = session.session_id })
+    if view then viewed = viewed + 1 end
     local tabs, busy = {}, {}
     local session_name = clean(session.label)
     for i, w in ipairs(view and view.windows or {}) do
@@ -127,9 +130,11 @@ function gather.agents(attach)
     end
     -- A session or terminal can close mid-scan, so a failed read only skips it.
     local listed = rex.call("session.list_blocks", { session_id = session.session_id })
+    if not listed then asked = asked + 1 end
     for _, b in ipairs(listed and listed.blocks or {}) do
       if b.creator_name == "com.superlogical.terminal" then
         local status = ask(session.session_id, b.block_id, "program_status")
+        asked, answered = asked + 1, answered + (status and status.records and 1 or 0)
         local by_pid = {}
         for _, r in ipairs(status and status.records or {}) do
           local pid = r.owner and r.owner.pid or 0
@@ -170,7 +175,9 @@ function gather.agents(attach)
       end
     end
   end
-  return rows, front, visible, #sessions.sessions
+  -- One session may have just closed, but if none can be read the list isn't empty, it's unknown.
+  if viewed == 0 and #sessions.sessions > 0 then error("Rex doesn't say which tabs are open", 0) end
+  return rows, front, visible, #sessions.sessions, asked > 0 and answered == 0
 end
 
 return gather
