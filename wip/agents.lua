@@ -2,11 +2,12 @@
 local config = require("wip.config")
 local text = require("wip.text")
 local message = require("wip.message")
+local asks = require("wip.asks")
 
 local shared, MACHINES, STALE = config.shared, config.MACHINES, config.STALE
-local clean, plain, shorten, first_sentence, split_recap, age, long_age, decode =
-  text.clean, text.plain, text.shorten, text.first_sentence, text.split_recap, text.age, text.long_age, text.decode
-local read_message = message.read_message
+local clean, shorten, first_sentence, age, long_age, decode =
+  text.clean, text.shorten, text.first_sentence, text.age, text.long_age, text.decode
+local read_message, read_recap, is_yours = message.read_message, asks.read_recap, asks.is_yours
 
 -- The arguments for collect.sh: each agent's process, and how much is already read.
 local function recap_args(rows, claude)
@@ -38,7 +39,7 @@ local function read_recaps(machine, rows, text)
         c.name, c.cwd, c.session = data.name, data.cwd, data.sessionId
         c.prompted = (tonumber(data.promptedAt) or 0) / 1000
       elseif data and kind == "recap" then
-        c.what, c.ask = split_recap(data.content)
+        c.what, c.ask = read_recap(data.content)
         c.recapped = data.timestamp and rex.time.parse(data.timestamp) or 0
       elseif data and kind == "prompt" then
         c.prompt = clean(data.lastPrompt)
@@ -48,22 +49,6 @@ local function read_recaps(machine, rows, text)
       end
     end
   end
-end
-
--- A recap's next step can be yours ("Merge the PR") or the agent's ("I check…").
-local function is_yours(ask)
-  local text = plain(ask):lower()
-  return text ~= ""
-    and not (
-      text:match("^i ")
-      or text:match("^i'")
-      or text:match("^wait")
-      or text:match("^nothing")
-      or text:match("^none")
-      or text:match("^the agent")
-      or (text:match("^it ") and not text:match("^it needs"))
-      or text:match("^claude ")
-    )
 end
 
 local AWAY = 5 * 60
