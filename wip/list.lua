@@ -2,12 +2,13 @@
 local config = require("wip.config")
 local text = require("wip.text")
 local style = require("wip.style")
+local theme = require("wip.theme")
 local agents = require("wip.agents")
 local page = require("wip.page")
 
 local shared, MACHINES = config.shared, config.MACHINES
 local first_sentence, flow, fit, age, long_age = text.first_sentence, text.flow, text.fit, text.age, text.long_age
-local COLORS, look, dress = style.COLORS, style.look, style.dress
+local look, dress = style.look, style.dress
 local name_of = agents.name_of
 local put, put_right, tags_of = page.put, page.put_right, page.tags_of
 
@@ -39,17 +40,9 @@ local function brief(row, width)
 end
 
 -- A working agent's dot breathes: from full colour to dim and back in 2.4 seconds.
-local BREATH, SHADES = 2.4, {}
-for i = 0, 6 do
-  local mixed = "#"
-  for at = 2, 6, 2 do
-    local full, dim = tonumber(COLORS.work:sub(at, at + 1), 16), tonumber(COLORS.rule:sub(at, at + 1), 16)
-    mixed = mixed .. ("%02x"):format(math.floor(dim + (full - dim) * i / 6 + 0.5))
-  end
-  SHADES[i] = mixed
-end
+local BREATH = 2.4
 local function breath(now)
-  return SHADES[math.floor((0.5 + 0.5 * math.cos(now % BREATH / BREATH * 2 * math.pi)) * 6 + 0.5)]
+  return "breath" .. math.floor((0.5 + 0.5 * math.cos(now % BREATH / BREATH * 2 * math.pi)) * theme.STEPS + 0.5)
 end
 
 -- The list. In full, an agent has its name and machine on one line, and below them

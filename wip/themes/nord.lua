@@ -1,0 +1,36 @@
+-- Nord, https://www.nordtheme.com (MIT). The default, with a light version for a light app.
+return {
+  dark = {
+    ground = "#2e3440",
+    bright = "#eceff4",
+    text = "#d8dee9",
+    soft = "#a9b3c6",
+    faint = "#8791a8",
+    rule = "#4c566a",
+    you = "#ebcb8b",
+    work = "#81a1c1",
+    done = "#a3be8c",
+    bad = "#bf616a",
+    link = "#88c0d0",
+    host = "#c9a9c3",
+    card = "#3b4252",
+    code = "#434c5e",
+    folder_card = "#3d4c48",
+    host_card = "#4a4560",
+  },
+  -- Nord's accents are too pale for text on its light greys, so these are darker steps of them.
+  light = {
+    ground = "#eceff4",
+    bright = "#2e3440",
+    text = "#3b4252",
+    soft = "#4c566a",
+    faint = "#737b8c",
+    rule = "#c4ccd8",
+    you = "#755413",
+    work = "#3b5a84",
+    done = "#4b653e",
+    bad = "#a5434d",
+    link = "#456286",
+    host = "#7a4f74",
+  },
+}
