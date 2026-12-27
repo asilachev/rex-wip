@@ -1,0 +1,7 @@
+-- Add this to ~/.config/rex/init.lua, then run: rex config reload
+if rex.plugin then -- needs Rex Server 1.1
+  local dir = rex.fs.home_dir() .. "/.config/rex/rex-wip"
+  package.path = package.path .. ";" .. dir .. "/?.lua"
+  rex.plugin { name = "asilachev.wip", module = "wip", settings = { dir = dir } }
+  require("wip.bindings") { toggle = "ctrl+b>a", tab = "ctrl+b>shift+a" }
+end

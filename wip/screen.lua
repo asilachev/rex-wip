@@ -1,0 +1,345 @@
+-- Draws a dashboard: header, list, details and footer, and what a click on each does.
+local config = require("wip.config")
+local text = require("wip.text")
+local style = require("wip.style")
+local agents = require("wip.agents")
+local cpu = require("wip.cpu")
+local page = require("wip.page")
+local list = require("wip.list")
+local details = require("wip.details")
+local control = require("wip.control")
+
+local shared, MACHINES = config.shared, config.MACHINES
+local CHAR, fit = text.CHAR, text.fit
+local COLORS, look = style.COLORS, style.look
+local can_type = agents.can_type
+local graph = cpu.graph
+local print_page = page.print_page
+local list_page = list.list_page
+local detail_page = details.detail_page
+local KEYS, press, current, select, move, page_by, further, jump, reply, stop_typing, next_needing, show =
+  control.KEYS,
+  control.press,
+  control.current,
+  control.select,
+  control.move,
+  control.page_by,
+  control.further,
+  control.jump,
+  control.reply,
+  control.stop_typing,
+  control.next_needing,
+  control.show
+
+local function draw_header(self, screen)
+  local width, now, count = screen.width, rex.time.now(), { needs = 0, working = 0, quiet = 0 }
+  for _, row in ipairs(self.all) do
+    count[row.group] = count[row.group] + 1
+  end
+  local row = current(self)
+  if self.reading and not self.wide then
+    screen:print(2, 1, look("work")("‹ Back"))
+    self.zones[#self.zones + 1] = {
+      1,
+      1,
+      12,
+      2,
+      function()
+        stop_typing(self)
+        self.reading = false
+      end,
+    }
+    local at, needs = 0, 0
+    for _, other in ipairs(self.rows) do
+      if other.group == "needs" then
+        needs = needs + 1
+        if other == row then at = needs end
+      end
+    end
+    if at > 0 then
+      local text = at .. " of " .. needs
+      screen:print(width - #text, 1, look("you")(text))
+    end
+    return
+  end
+  local right = width - 1
+  if self.filter or self.typing == "filter" then
+    local text = #self.rows .. " of " .. #self.all
+    screen:print(right - #text, 1, look("faint")(text))
+    local field = self.typing == "filter" and self.field
+    screen:print(3, 1, look("you", "bold")("›"), " ", look("bright")(field and "" or self.filter))
+    if field then
+      local before = field.text:sub(1, field.at)
+      local cell = field.text:sub(field.at + 1):match("^" .. CHAR) or " "
+      screen:print(
+        5,
+        1,
+        look("bright")(before),
+        rex.tui.style { fg = COLORS.card, bg = COLORS.text }(cell),
+        look("bright")(field.text:sub(field.at + #cell + 1))
+      )
+    end
+    return
+  end
+  local x = 3
+  local function say(text, style)
+    if x + rex.text.width(text) > right then return end
+    screen:print(x, 1, style(text))
+    x = x + rex.text.width(text) + 3
+  end
+  if width >= 60 then
+    say("WIP", look("bright", "bold"))
+    x = x - 1
+  end
+  if count.needs > 0 then
+    say(count.needs .. (count.needs == 1 and " needs you" or " need you"), look("you", "bold"))
+  else
+    say("Nothing needs you", look("done"))
+  end
+  if count.working > 0 then say(count.working .. " working", look("soft")) end
+  if count.quiet > 0 then say(count.quiet .. " quiet", look("faint")) end
+  local away = shared.away
+  if away and away.till > now then say("while you were away: " .. away.text, look("done")) end
+  -- The machines, from the right, as far as they fit.
+  local to = right - 1
+  for n = #MACHINES, 1, -1 do
+    local machine, pieces, size = MACHINES[n], {}, 0
+    local function add(text, style)
+      pieces[#pieces + 1], size = style(text), size + rex.text.width(text)
+    end
+    add(machine.name .. " ", look(machine.problem and "bad" or "faint"))
+    if machine.problem then
+      add("can't be read", look("bad"))
+    elseif machine.remote and not machine.seen_at then
+      add("connecting…", look("faint"))
+    else
+      local use, lately = graph(machine.load, 6)
+      if use then
+        add(use, look("cpu"))
+        add((" %2d%%"):format(math.floor(lately * 100 + 0.5)), look("soft"))
+      elseif #MACHINES == 1 then
+        size = 0
+      end
+    end
+    if size == 0 or to - size < x + 2 then break end
+    screen:print(to - size + 1, 1, unpack(pieces))
+    to = to - size - 4
+  end
+end
+
+local function draw_footer(self, screen)
+  local width, y = screen.width, screen.height
+  local note = shared.note and shared.note_until > rex.time.now() and shared.note
+  if shared.problem or note then
+    local bad = shared.problem or shared.note_bad
+    return screen:print(3, y, look(bad and "bad" or "done")(fit(shared.problem or note, width - 4)))
+  end
+  local x, row = 3, current(self)
+  -- A click on a shortcut does the same as its key.
+  local function hint(key, label, room)
+    local size = rex.text.width(key) + 1 + rex.text.width(label)
+    if width < (room or 0) or x + size > width then return end
+    screen:print(x, y, look("text", "bold")(key), " ", look("faint")(label))
+    self.zones[#self.zones + 1] = {
+      x,
+      y,
+      x + size - 1,
+      y,
+      function()
+        if KEYS[key] then press(self, { key = key }) end
+      end,
+    }
+    x = x + size + 3
+  end
+  if self.typing == "reply" then
+    hint("enter", self.next_up and "send, then next" or "send")
+    if self.next_up then hint("tab", "skip") end
+    return hint("esc", "stop replying")
+  end
+  if self.typing == "filter" then
+    hint("enter", "go to tab")
+    hint("↑↓", "choose")
+    return hint("esc", self.filter and "clear filter" or "stop filtering")
+  end
+  if not self.wide and not self.reading then hint("→", "read") end
+  if row and can_type(row) then hint("r", "reply") end
+  hint("enter", "go to tab")
+  if self.full then
+    hint("→←", "scroll")
+  elseif self.more == (row and row.key) and (self.wide or self.reading) then
+    hint("→", "whole message")
+  end
+  if self.wide or not self.reading then
+    hint("/", "filter")
+    hint("c", shared.compact and "full list" or "compact list")
+  end
+  local before = x
+  hint("- +", "CPU every " .. shared.every .. "s")
+  if x > before then -- each sign has its own click
+    table.remove(self.zones)
+    self.zones[#self.zones + 1] = { before - 1, y, before, y, function() KEYS["-"](self) end }
+    self.zones[#self.zones + 1] = { before + 1, y, before + 3, y, function() KEYS["+"](self) end }
+  end
+  if self.options.float then
+    if not self.filter then hint("t", "keep in a tab", 120) end
+    hint("esc", self.filter and "clear filter" or "close")
+  elseif self.filter then
+    hint("esc", "clear filter")
+  end
+end
+
+local function draw_list(self, screen, width, height)
+  local page = list_page(self, width, shared.compact)
+  local card, top = page.card, self.top
+  self.places, self.visible = page.places, height
+  for i, p in ipairs(page.places) do
+    if p.row.key == self.selected and not self.scrolled then
+      local bottom = p.y + p.h - 1 + (i < #page.places and 1 or 0)
+      if bottom > top + height then top = bottom - height end
+      if p.from - 1 < top then top = p.from - 1 end
+    end
+  end
+  self.top = math.max(0, math.min(top, page.height - height))
+  local function row_of(y) return y - self.top + 2 end
+  if card then
+    -- Rex stretches the background of the outermost cells into the window's margin,
+    -- but not half blocks, so the card stays a column away from the window's edges.
+    local wide = width - (self.wide and 1 or 2)
+    for y = card.from, card.to do
+      if y > self.top and y <= self.top + height then
+        screen:print(2, row_of(y), look("text", nil, true)((" "):rep(wide)))
+      end
+    end
+    if card.above and card.from - 1 > self.top then
+      screen:print(2, row_of(card.from - 1), look(COLORS.card)(("▄"):rep(wide)))
+    end
+    if card.below and card.to < self.top + height then
+      screen:print(2, row_of(card.to + 1), look(COLORS.card)(("▀"):rep(wide)))
+    end
+  end
+  print_page(screen, page, 1, 3, self.top, height)
+  for i, p in ipairs(page.places) do
+    local from, to = math.max(p.y, self.top + 1), math.min(p.y + p.h - 1, self.top + height)
+    if from <= to then
+      -- A click selects; on the selected one it goes to its tab.
+      self.zones[#self.zones + 1] = {
+        1,
+        row_of(from),
+        width,
+        row_of(to),
+        function()
+          if self.typing then stop_typing(self) end
+          if not self.wide then
+            select(self, i)
+            self.reading = true
+          elseif p.row.key == self.selected then
+            jump(self)
+          else
+            select(self, i)
+          end
+          self.scrolled = true -- what was clicked is in view already
+        end,
+      }
+    end
+  end
+  local below = 0
+  for _, p in ipairs(page.places) do
+    if p.y + p.h - 1 > self.top + height then below = below + 1 end
+  end
+  if below > 0 and screen.height >= 8 then
+    screen:print(3, height + 3, look("faint")("↓ " .. below .. " more"))
+    self.zones[#self.zones + 1] = { 1, height + 3, width, height + 3, function() page_by(1)(self) end }
+  end
+end
+
+local function draw_detail(self, screen, x, width, height)
+  local row = current(self)
+  if not row then return end
+  self.more = nil
+  local page = detail_page(self, row, width, height)
+  self.down_max = math.max(0, page.height - height)
+  if self.full ~= row.key then self.down = 0 end
+  self.down = math.min(self.down, self.down_max)
+  -- While a reply is typed its box stays in view, however little room there is.
+  if self.typing == "reply" and page.box then self.down = math.max(0, page.box.y + page.box.h - height) end
+  print_page(screen, page, x, 3, self.down, height)
+  local function zone(y, h, run)
+    local from, to = math.max(1, y - self.down), math.min(height, y + h - 1 - self.down)
+    if from <= to then self.zones[#self.zones + 1] = { x, from + 2, x + width - 1, to + 2, run } end
+  end
+  if page.box then
+    zone(page.box.y, page.box.h, function()
+      if self.typing ~= "reply" then
+        if can_type(row) then
+          reply(self)
+        else
+          jump(self)
+        end
+      end
+    end)
+  end
+  if page.more_y then zone(page.more_y, 1, function() further(self) end) end
+end
+
+local function draw(self, screen)
+  local width, height = screen.width, screen.height
+  self.wide, self.narrow, self.zones = width >= 100, width < 60, {}
+  if #self.all == 0 then
+    screen:print(3, 1, look("bright", "bold")("WIP"))
+    return screen:print(3, 3, look("faint")(shared.loaded and "No tabs are open." or "Looking for agents…"))
+  end
+  draw_header(self, screen)
+  local reading = self.reading and not self.wide
+  -- Narrow screens are for thumbs, so an open agent has buttons there.
+  if
+    reading
+    and self.narrow
+    and not self.typing
+    and height >= 16
+    and not (shared.note and shared.note_until > rex.time.now())
+  then
+    local x, row = 2, current(self)
+    for _, button in ipairs {
+      { "Go to tab", jump },
+      {
+        "Next",
+        function(me)
+          local after = row and next_needing(me, row)
+          if after then
+            show(me, after)
+          else
+            move(1)(me)
+          end
+        end,
+      },
+    } do
+      local text = "  " .. button[1] .. "  "
+      if x + #text <= width then
+        screen:print(x, height - 1, look("text", nil, true)(text))
+        self.zones[#self.zones + 1] = { x, height - 2, x + #text - 1, height, function() button[2](self) end }
+        x = x + #text + 1
+      end
+    end
+  else
+    draw_footer(self, screen)
+  end
+  local body = math.max(1, height - 4)
+  if #self.rows == 0 then return screen:print(3, 3, look("faint")("No agent or tab matches.")) end
+  if self.wide then
+    local list = math.min(100, math.floor(width * 0.48))
+    self.width_of_list = list + 2
+    draw_list(self, screen, list, body)
+    for y = 3, height - 2 do
+      screen:print(list + 2, y, look("rule")("│"))
+    end
+    draw_detail(self, screen, list + 5, width - list - 6, body)
+  elseif reading then
+    draw_detail(self, screen, self.narrow and 2 or 3, width - (self.narrow and 2 or 4), body)
+  else
+    draw_list(self, screen, width, body)
+  end
+end
+
+return {
+  draw = draw,
+}

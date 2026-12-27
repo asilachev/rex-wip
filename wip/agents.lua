@@ -1,0 +1,264 @@
+-- What each agent is for, what it needs and which group it belongs in.
+local config = require("wip.config")
+local text = require("wip.text")
+local message = require("wip.message")
+
+local shared, MACHINES, STALE = config.shared, config.MACHINES, config.STALE
+local clean, plain, shorten, first_sentence, split_recap, age, long_age, decode =
+  text.clean, text.plain, text.shorten, text.first_sentence, text.split_recap, text.age, text.long_age, text.decode
+local read_message = message.read_message
+
+-- The arguments for collect.sh: each agent's process, and how much is already read.
+local function recap_args(rows, claude)
+  local args = {}
+  for _, row in ipairs(rows) do
+    if row.pid > 0 then args[#args + 1] = row.pid .. ":" .. ((claude[tostring(row.pid)] or {}).size or "") end
+  end
+  return args
+end
+
+-- Adds what Claude Code recorded: name, folder, last recap, last prompt.
+local function read_recaps(machine, rows, text)
+  local live = {}
+  for _, row in ipairs(rows) do
+    if row.pid > 0 then live[tostring(row.pid)] = machine.claude[tostring(row.pid)] or {} end
+  end
+  machine.claude = live
+  for id, kind, value in text:gmatch("(%d+)\t(%a+)\t([^\n]*)\n") do
+    local c = live[id]
+    if c and kind == "size" then
+      c.size = value
+    elseif c and kind == "branch" then
+      c.branch = value ~= "" and clean(value) or nil
+    elseif c and kind == "acted" then
+      c.acted = rex.time.parse(value)
+    elseif c then
+      local data = decode(value)
+      if data and kind == "session" then
+        c.name, c.cwd, c.session = data.name, data.cwd, data.sessionId
+        c.prompted = (tonumber(data.promptedAt) or 0) / 1000
+      elseif data and kind == "recap" then
+        c.what, c.ask = split_recap(data.content)
+        c.recapped = data.timestamp and rex.time.parse(data.timestamp) or 0
+      elseif data and kind == "prompt" then
+        c.prompt = clean(data.lastPrompt)
+      elseif data and kind == "said" then
+        c.question, c.said = read_message(data)
+        c.said_at = data.timestamp and rex.time.parse(data.timestamp) or nil
+      end
+    end
+  end
+end
+
+-- A recap's next step can be yours ("Merge the PR") or the agent's ("I check…").
+local function is_yours(ask)
+  local text = plain(ask):lower()
+  return text ~= ""
+    and not (
+      text:match("^i ")
+      or text:match("^i'")
+      or text:match("^wait")
+      or text:match("^nothing")
+      or text:match("^none")
+      or text:match("^the agent")
+      or (text:match("^it ") and not text:match("^it needs"))
+      or text:match("^claude ")
+    )
+end
+
+local AWAY = 5 * 60
+local GROUPS = { needs = 1, working = 2, quiet = 3 }
+
+-- Where an agent belongs right now, and what the list says about it.
+local function settle(row, now)
+  local mark, id = row.updated, row.id
+  local answered = shared.answered[id]
+  if answered and (row.state == "working" or row.updated > answered.mark + 1 or now - answered.at > 30) then
+    shared.answered[id], answered = nil, nil
+  end
+  row.doing = nil
+  local stuck = row.state == "blocked" or row.state == "error"
+  if row.other then
+    row.group = "quiet"
+  elseif answered then
+    row.group, row.doing = "working", "You said: " .. answered.text
+  elseif row.state == "working" then
+    row.group = "working"
+  elseif stuck then
+    row.group = "needs"
+  elseif now - mark > STALE then
+    row.group = #row.background > 0 and "working" or "quiet"
+  elseif row.question then
+    row.group = "needs"
+  elseif #row.background > 0 then
+    row.group = "working"
+  elseif row.ask and not row.outdated and is_yours(row.ask) then
+    row.group = "needs"
+  else
+    row.group = "quiet"
+  end
+  row.stuck = stuck
+  row.needs = stuck and (row.msg ~= "" and row.msg or "Waiting for your choice") or row.question or row.ask or ""
+  -- An agent met for the first time isn't news, and neither is the tab in front.
+  if shared.seen[id] == nil or shared.front[row.block_id] or row.group == "working" then shared.seen[id] = mark end
+  row.new = row.group == "quiet" and not row.other and now - mark < STALE and mark > shared.seen[id] + 1
+  local was = shared.was[id]
+  if was == "working" and row.group ~= "working" then shared.pulse[id] = now + 6 end
+  shared.was[id] = row.group
+end
+
+-- What happened while no dashboard was in front, once one is again.
+local function note_absence(rows, now)
+  if not shared.visible then return end
+  local left = shared.looked_at
+  shared.looked_at = now
+  if not left or now - left < AWAY then return end
+  local finished, stuck = 0, 0
+  for _, row in ipairs(rows) do
+    if row.updated > left and row.group == "quiet" and not row.other then finished = finished + 1 end
+    if row.updated > left and row.group == "needs" then stuck = stuck + 1 end
+  end
+  local parts = {}
+  if finished > 0 then parts[#parts + 1] = finished .. " finished" end
+  if stuck > 0 then parts[#parts + 1] = stuck .. (stuck == 1 and " needs you" or " need you") end
+  shared.away = #parts > 0 and { text = table.concat(parts, ", "), gone = age(now - left), till = now + 60 } or nil
+end
+
+-- One list of every machine's rows: what needs you, what's working, the rest.
+local function rebuild()
+  local all, front, now = {}, {}, rex.time.now()
+  for _, machine in ipairs(MACHINES) do
+    for _, row in ipairs(machine.rows) do
+      all[#all + 1] = row
+    end
+    for id in pairs(machine.front) do
+      front[id] = true
+    end
+  end
+  shared.front = front
+  for _, row in ipairs(all) do
+    settle(row, now)
+  end
+  table.sort(all, function(a, b)
+    if a.group ~= b.group then return GROUPS[a.group] < GROUPS[b.group] end
+    if (a.other or false) ~= (b.other or false) then return b.other or false end
+    if a.other then
+      if a.machine ~= b.machine then return a.machine.name < b.machine.name end
+      if a.session_id ~= b.session_id then return a.session_id < b.session_id end
+      return a.tab.number < b.tab.number
+    end
+    if a.updated ~= b.updated then return a.updated > b.updated end
+    return a.key < b.key
+  end)
+  shared.rows, shared.version = all, shared.version + 1
+  note_absence(all, now)
+end
+
+-- Works out what a machine's rows say, then rebuilds the list.
+local function publish(machine, rows, now)
+  for _, row in ipairs(rows) do
+    row.machine = machine
+    if row.updated_at then row.updated = rex.time.parse(row.updated_at) or 0 end
+    local c = machine.claude[tostring(row.pid)] or {}
+    -- What the terminal calls itself is what Rex shows for a tab without a name.
+    row.shown = row.shown or not row.other and row.title ~= "" and row.title or nil
+    row.title = clean(c.name or row.title)
+    if row.title == "" then row.title = row.app end
+    row.folder = c.cwd and c.cwd:match("([^/]+)/*$") or nil -- where Claude works
+    row.branch = c.branch
+    row.id, row.prompted = c.session or row.key, c.prompted or 0
+    -- Rex's own time restarts with the server, so prefer the conversation's.
+    if row.state ~= "working" and row.state ~= "blocked" and c.acted then row.updated = c.acted end
+    -- Work or a prompt newer than the recap means its next step may be done.
+    row.outdated = math.max(c.prompted or 0, c.acted or 0) > (c.recapped or 0)
+    row.prompt = c.prompt and c.prompt ~= "" and shorten(c.prompt) or nil
+    row.said, row.said_at = c.said, c.said_at or c.acted or 0
+    local words = {}
+    for _, line in ipairs(c.said or {}) do
+      if type(line) == "string" then words[#words + 1] = line end
+    end
+    row.spoke = #words > 0 and rex.text.truncate(shorten(table.concat(words, " ")), 600) or nil
+    -- A question asked before your last prompt has been answered.
+    row.question = c.question and row.said_at >= row.prompted and shorten(c.question) or nil
+    -- The summary is what the session is about, from its latest recap, even when
+    -- work has gone on since. Without a recap it's what was asked for.
+    local rest
+    row.about = shorten(c.what)
+    row.summary, rest = first_sentence(row.about)
+    if row.about == "" then row.about = row.prompt or "" end
+    if row.summary == "" then row.summary = row.prompt or "" end
+    if row.summary == "" then row.summary = shorten(row.title) end
+    if row.about == "" then row.about = row.summary end
+    local ask = c.ask or rest:match("[Ww]aiting %a+ you: *(.+)")
+    row.ask = ask and shorten(ask:sub(1, 1):upper() .. ask:sub(2)) or nil
+  end
+  machine.rows, machine.seen_at = rows, now
+  if (machine.sessions or 1) == 1 then
+    for _, row in ipairs(rows) do
+      row.session = nil
+    end
+  end
+end
+
+-- What Rex calls the tab: its name, or the terminal's title when it has none.
+-- Plus the pane when several agents share the tab.
+local function name_of(rows, row)
+  local name = row.tab and row.tab.name ~= "" and row.tab.name or row.shown or row.title
+  local agents, place = 0, nil
+  for _, other in ipairs(rows) do
+    if row.tab and other.tab and other.tab.window_id == row.tab.window_id then agents = agents + 1 end
+  end
+  for _, p in ipairs(agents > 1 and row.tab.panes or {}) do
+    if p.block_id == row.block_id then place = p.place end
+  end
+  return place and name .. ", " .. place or name
+end
+
+-- "tab 6, top pane", and the session when a machine has several.
+local function tab_of(row)
+  if not row.tab then return "no tab" end
+  local text = "tab " .. row.tab.number
+  if #row.tab.panes > 1 and not row.other then
+    for _, p in ipairs(row.tab.panes) do
+      if p.block_id == row.block_id and p.place then text = text .. ", " .. p.place .. " pane" end
+    end
+  end
+  return row.session and row.session ~= "" and text .. ", " .. row.session or text
+end
+
+-- What shares the tab with an agent: "bottom: btop".
+local function neighbours(row)
+  local out = {}
+  for _, p in ipairs(not row.other and row.tab and row.tab.panes or {}) do
+    if p.block_id ~= row.block_id then
+      out[#out + 1] = (p.place or "pane")
+        .. ": "
+        .. (p.title and p.title ~= "" and p.title or "terminal")
+        .. (p.hidden and " (hidden)" or "")
+    end
+  end
+  return table.concat(out, "   ")
+end
+
+local function state_of(row, now)
+  if row.other then return "" end
+  if row.group == "working" then
+    return row.prompted > 0 and "working for " .. long_age(now - row.prompted) or "working"
+  end
+  if row.updated == 0 then return "" end
+  return (row.group == "needs" and "waiting " or "quiet for ") .. long_age(now - row.updated)
+end
+
+local function can_type(row) return not row.other and not row.stuck end
+
+return {
+  recap_args = recap_args,
+  read_recaps = read_recaps,
+  publish = publish,
+  rebuild = rebuild,
+  name_of = name_of,
+  tab_of = tab_of,
+  neighbours = neighbours,
+  state_of = state_of,
+  can_type = can_type,
+}

@@ -1,0 +1,141 @@
+-- Keeps the list up to date while a dashboard is open, and does what the
+-- dashboards ask for: replies and jumps to a tab.
+local config = require("wip.config")
+local gather = require("wip.gather")
+local text = require("wip.text")
+local agents = require("wip.agents")
+local memory = require("wip.memory")
+local cpu = require("wip.cpu")
+local remote = require("wip.remote")
+local actions = require("wip.actions")
+
+local shared, settings, demo, MACHINES = config.shared, config.settings, config.demo, config.MACHINES
+local clean = text.clean
+local recap_args, read_recaps, publish, rebuild = agents.recap_args, agents.read_recaps, agents.publish, agents.rebuild
+local read_file, run_on = remote.read_file, remote.run_on
+
+local function scan()
+  if shared.busy then return end
+  shared.busy = true
+  local here = MACHINES[1]
+  local ok, err = pcall(function()
+    if not shared.recalled then
+      shared.recalled = true
+      memory.recall()
+    end
+    local now = rex.time.now()
+    if demo then
+      if not demo.started then shared.looked_at = now - demo.AWAY end
+      shared.visible = true
+      for n, machine in ipairs(MACHINES) do
+        local rows
+        rows, machine.claude = demo.scene(now, n)
+        machine.load = demo.load(math.floor(now / shared.every), cpu.STEPS, n)
+        publish(machine, rows, now)
+      end
+      return
+    end
+    local rows
+    rows, here.front, shared.visible, here.sessions = gather.agents()
+    local args = recap_args(rows, here.claude)
+    local recorded = ""
+    if #args > 0 then
+      local argv = { "/bin/sh", settings.dir .. "/wip/collect.sh" }
+      for _, arg in ipairs(args) do
+        argv[#argv + 1] = arg
+      end
+      local r, problem = rex.exec(argv, { timeout = 20 })
+      if r and r.ok then
+        recorded, shared.problem = r.stdout, nil
+      else
+        shared.problem = "Could not read recaps: " .. clean(problem or r.stderr)
+      end
+    end
+    read_recaps(here, rows, recorded)
+    publish(here, rows, now)
+  end)
+  shared.busy, shared.loaded = false, true
+  if not ok then shared.problem = clean(err) end
+  rebuild()
+end
+
+local READ = [[
+local rows, front, _, sessions = gather.agents(true)
+local argv = { "/bin/sh", "-c", data.collect, "sh" }
+for _, row in ipairs(rows) do
+  if row.pid > 0 then argv[#argv + 1] = row.pid .. ":" .. (data.sizes[tostring(row.pid)] or "") end
+end
+local r = #argv > 4 and rex.exec(argv, { timeout = 15 })
+local c = rex.exec({ "/bin/sh", "-c", data.cpu }, { timeout = 10 })
+print(rex.json.encode{
+  rows = rows, front = front, sessions = sessions, recaps = r and r.stdout or "", cpu = c and c.stdout or "",
+})
+]]
+
+local function scan_remote(machine)
+  machine.busy = true
+  machine.collect = machine.collect or read_file("collect.sh")
+  machine.cpu_script = machine.cpu_script or read_file("cpu.sh")
+  local sizes = { none = "" }
+  for pid, c in pairs(machine.claude) do
+    sizes[pid] = c.size
+  end
+  run_on(machine, { collect = machine.collect, cpu = machine.cpu_script, sizes = sizes }, READ, function(answer, err)
+    machine.busy = false
+    local now = rex.time.now()
+    machine.next = now + (answer and config.REMOTE_REFRESH or 30)
+    machine.problem = err
+    if answer then
+      local ok, bad = pcall(function()
+        machine.front, machine.sessions = answer.front or {}, answer.sessions
+        read_recaps(machine, answer.rows, answer.recaps)
+        cpu.read_cpu(machine, answer.cpu or "")
+        publish(machine, answer.rows, now)
+      end)
+      if not ok then machine.problem = clean(bad) end
+    end
+    rebuild()
+  end)
+end
+
+local next_scan = 0
+
+-- For the dashboards: sort again without reading anything, or read everything now.
+shared.refresh = rebuild
+function shared.look_again()
+  if demo then
+    demo.started, shared.away = nil, nil
+  end
+  next_scan = 0
+  for _, machine in ipairs(MACHINES) do
+    machine.next = machine.next and 0
+  end
+end
+
+rex.every(0.5, function()
+  while #shared.outbox > 0 do
+    local out = table.remove(shared.outbox, 1)
+    actions.deliver(out.row, out.text)
+    next_scan = 0
+  end
+  local go = shared.jump
+  if go then
+    shared.jump = nil
+    actions.go_to(go, function(ok)
+      go.done, go.ok = true, ok
+      shared.version = shared.version + 1
+    end)
+  end
+  local now = rex.time.now()
+  if now - shared.wanted < 5 and now >= next_scan then
+    next_scan = now + config.REFRESH
+    scan()
+    memory.remember()
+  end
+  if now - shared.wanted < 5 then cpu.watch(now) end
+  for _, machine in ipairs(MACHINES) do
+    if machine.command and not machine.busy and now - shared.wanted < 5 and now >= machine.next then
+      scan_remote(machine)
+    end
+  end
+end)
