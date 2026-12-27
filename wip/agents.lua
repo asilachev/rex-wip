@@ -1,5 +1,6 @@
 -- What each agent is for, what it needs and which group it belongs in.
 local config = require("wip.config")
+local gather = require("wip.gather")
 local text = require("wip.text")
 local message = require("wip.message")
 local asks = require("wip.asks")
@@ -13,7 +14,9 @@ local read_message, read_recap, is_yours = message.read_message, asks.read_recap
 local function recap_args(rows, claude)
   local args = {}
   for _, row in ipairs(rows) do
-    if row.pid > 0 then args[#args + 1] = row.pid .. ":" .. ((claude[tostring(row.pid)] or {}).size or "") end
+    if row.pid > 0 and not gather.is_codex(row) then
+      args[#args + 1] = row.pid .. ":" .. ((claude[tostring(row.pid)] or {}).size or "")
+    end
   end
   return args
 end
@@ -149,7 +152,7 @@ local function publish(machine, rows, now)
     row.shown = row.shown or not row.other and row.title ~= "" and row.title or nil
     row.title = clean(c.name or row.title)
     if row.title == "" then row.title = row.app end
-    row.folder = c.cwd and c.cwd:match("([^/]+)/*$") or nil -- where Claude works
+    row.folder = c.cwd and c.cwd:match("([^/]+)/*$") or nil -- where the agent works
     row.branch = c.branch
     row.id, row.prompted = c.session or row.key, c.prompted or 0
     -- Rex's own time restarts with the server, so prefer the conversation's.

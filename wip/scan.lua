@@ -4,6 +4,7 @@ local config = require("wip.config")
 local gather = require("wip.gather")
 local text = require("wip.text")
 local agents = require("wip.agents")
+local codex = require("wip.codex")
 local memory = require("wip.memory")
 local cpu = require("wip.cpu")
 local remote = require("wip.remote")
@@ -52,6 +53,12 @@ local function scan()
       end
     end
     read_recaps(here, rows, recorded)
+    local asked = gather.codex_args(rows, here.claude)
+    if #asked > 0 then
+      local r = rex.exec({ "/bin/sh", settings.dir .. "/wip/codex.sh", unpack(asked) }, { timeout = 20 })
+      -- After a failure what was known stays.
+      if r and r.ok then codex.read(here, rows, r.stdout) end
+    end
     publish(here, rows, now)
   end)
   shared.busy, shared.loaded = false, true
@@ -63,12 +70,16 @@ local READ = [[
 local rows, front, _, sessions = gather.agents(true)
 local argv = { "/bin/sh", "-c", data.collect, "sh" }
 for _, row in ipairs(rows) do
-  if row.pid > 0 then argv[#argv + 1] = row.pid .. ":" .. (data.sizes[tostring(row.pid)] or "") end
+  if row.pid > 0 and not gather.is_codex(row) then argv[#argv + 1] = row.pid .. ":" .. (data.sizes[tostring(row.pid)] or "") end
 end
 local r = #argv > 4 and rex.exec(argv, { timeout = 15 })
+argv = { "/bin/sh", "-c", data.codex, "sh" }
+for _, arg in ipairs(gather.codex_args(rows, data.known)) do argv[#argv + 1] = arg end
+local x = #argv > 4 and rex.exec(argv, { timeout = 15 })
 local c = rex.exec({ "/bin/sh", "-c", data.cpu }, { timeout = 10 })
 print(rex.json.encode{
-  rows = rows, front = front, sessions = sessions, recaps = r and r.stdout or "", cpu = c and c.stdout or "",
+  rows = rows, front = front, sessions = sessions, recaps = r and r.stdout or "",
+  codex = x and x.ok and x.stdout or nil, cpu = c and c.stdout or "",
 })
 ]]
 
@@ -76,11 +87,20 @@ local function scan_remote(machine)
   machine.busy = true
   machine.collect = machine.collect or read_file("collect.sh")
   machine.cpu_script = machine.cpu_script or read_file("cpu.sh")
-  local sizes = { none = "" }
+  machine.codex_script = machine.codex_script or read_file("codex.sh")
+  local sizes, known = { none = "" }, { none = {} }
   for pid, c in pairs(machine.claude) do
     sizes[pid] = c.size
+    if c.mark then known[pid] = { size = c.size, file = c.file, mark = c.mark } end
   end
-  run_on(machine, { collect = machine.collect, cpu = machine.cpu_script, sizes = sizes }, READ, function(answer, err)
+  local data = {
+    collect = machine.collect,
+    codex = machine.codex_script,
+    cpu = machine.cpu_script,
+    sizes = sizes,
+    known = known,
+  }
+  run_on(machine, data, READ, function(answer, err)
     machine.busy = false
     local now = rex.time.now()
     machine.next = now + (answer and config.REMOTE_REFRESH or 30)
@@ -89,6 +109,7 @@ local function scan_remote(machine)
       local ok, bad = pcall(function()
         machine.front, machine.sessions = answer.front or {}, answer.sessions
         read_recaps(machine, answer.rows, answer.recaps)
+        if answer.codex then codex.read(machine, answer.rows, answer.codex) end
         cpu.read_cpu(machine, answer.cpu or "")
         publish(machine, answer.rows, now)
       end)

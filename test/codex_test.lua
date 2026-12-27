@@ -1,0 +1,210 @@
+-- Matching Codex agents to their sessions, and reading those: codex.sh runs on made-up
+-- files, and stand-in processes hold some of them open.
+local support = require("test.support")
+local same, drawn, now = support.same, support.drawn, support.now
+local gather = require("wip.gather")
+local codex = require("wip.codex")
+local agents = require("wip.agents")
+local config = require("wip.config")
+local message = require("wip.message")
+
+local function run(command)
+  local pipe = assert(io.popen(command))
+  local out = pipe:read("*a")
+  pipe:close()
+  return out
+end
+local function quote(word) return "'" .. word:gsub("'", "'\\''") .. "'" end
+
+local home = run("mktemp -d"):gsub("%s+$", "")
+local day = home .. "/sessions/2026/01/02"
+run("mkdir -p " .. day)
+local function write(path, content, mode)
+  local file = assert(io.open(path, mode or "w"))
+  file:write(content)
+  file:close()
+end
+
+-- Session n as Codex 0.178 writes one. more goes into its first line.
+local function id_of(n) return ("01a00000-0000-7000-8000-%012d"):format(n) end
+local function file_of(n) return day .. "/rollout-2026-01-02T03-04-05-" .. id_of(n) .. ".jsonl" end
+local function start(n, name, cwd, more)
+  write(
+    file_of(n),
+    ('{"timestamp":"5","type":"session_meta","payload":{"id":"%s","cwd":"%s",%s"base_instructions":{"text":"%s"}}}\n'):format(
+      id_of(n),
+      cwd,
+      more or "",
+      ("x"):rep(9000)
+    )
+  )
+  if name then
+    write(
+      home .. "/session_index.jsonl",
+      ('{"id":"%s","thread_name":"%s","updated_at":"5"}\n'):format(id_of(n), name),
+      "a"
+    )
+  end
+end
+local function item(at, kind, text)
+  return ('{"timestamp":"%d","type":"event_msg","payload":{"type":"item_completed","turn_id":"t","item":{"type":"%s",'):format(
+    at,
+    kind
+  ) .. ('"content":[{"type":"text","text":"%s"}]}}}\n'):format(text)
+end
+
+local function sh(pid, title, seen, look, file)
+  local arg = table.concat({ pid, seen or "", look or "1", file or "", title }, "\t")
+  return run("CODEX_HOME=" .. quote(home) .. " sh wip/codex.sh " .. quote(arg))
+end
+local function get(out, kind) return out:match("\t" .. kind .. "\t([^\n]*)\n") end
+local function matched(...)
+  local file = get(sh(...), "file")
+  return file and tonumber(file:match("(%d+)%.jsonl$"))
+end
+
+-- Which session. No process has this number.
+local NONE = 99999999
+start(1, "Add paging", "/work/web-app")
+start(2, "Fix the login", "/work/web-app")
+start(3, 'Say \\"hi\\" to everyone who opens the page for the first time', "/work/web-app/src")
+start(4, "Fix the login", "/work/api")
+same("two in one folder are told apart by name", matched(NONE, "Add paging | web-app"), 1)
+same("the same name in two folders, by folder", matched(NONE, "Fix the login | api"), 4)
+same("a cut name in a folder of the project", matched(NONE, 'Say "hi" to everyone who o... | web-app'), 3)
+same("a cut folder", matched(NONE, "Fix the login | ap..."), 4)
+same("another folder doesn't match", matched(NONE, "Add paging | api"), nil)
+same("a new session has no name yet", matched(NONE, "web-app"), nil)
+write(home .. "/session_index.jsonl", ('{"id":"%s","thread_name":"Paging"}\n'):format(id_of(1)), "a")
+same("a renamed session has its new name", matched(NONE, "Paging | web-app"), 1)
+same("and not the old one", matched(NONE, "Add paging | web-app"), nil)
+start(5, "Paging", "/work/web-app")
+same("two that fit are not certain", matched(NONE, "Paging | web-app"), nil)
+same("without a change the match stays", matched(NONE, "Paging | web-app", "", "0", file_of(1)), 1)
+same("after one it's looked for again", matched(NONE, "web-app", "", "1", file_of(1)), nil)
+write(day .. "/rollout-2026-01-02T03-04-05-" .. id_of(6) .. ".jsonl", '{"kind":"something new"}\n')
+write(home .. "/session_index.jsonl", ('{"id":"%s","thread_name":"Six"}\n'):format(id_of(6)), "a")
+same("another format says nothing", sh(NONE, "Six | web-app"), "")
+same(
+  "nor does a missing folder",
+  run("CODEX_HOME=/nowhere sh wip/codex.sh " .. quote("9\t\t1\t\tA | b") .. " 2>&1"),
+  ""
+)
+
+-- Which session, from the files a process has open. The stand-in's wrapper is the known process.
+if run("command -v ps") ~= "" and run("[ -d /proc/self/fd ] || command -v lsof; echo $?"):match("0%s*$") then
+  local held = {}
+  local function hold(name, ...)
+    local files = ""
+    for n, session in ipairs { ... } do
+      files = files .. " " .. (n + 2) .. "<" .. quote(file_of(session))
+    end
+    run('ln -sf "$(command -v sleep)" ' .. quote(home .. "/" .. name))
+    local command = quote(home .. "/" .. name) .. " 60" .. files .. " & echo $$; wait"
+    local pid = run(
+      "sh -c "
+        .. quote(command)
+        .. " >"
+        .. quote(home .. "/pid")
+        .. " 2>/dev/null & sleep 0.3; cat "
+        .. quote(home .. "/pid")
+    )
+    held[#held + 1] = tonumber(pid)
+    return tonumber(pid)
+  end
+  start(7, nil, "/work/web-app", '"source":{"subagent":{"other":"review"}},')
+  start(8, nil, "/work/web-app")
+  same("its own open file, and no subagent's", matched(hold("codex", 7, 8), "web-app"), 8)
+  same("two open files are not certain", matched(hold("codex", 2, 8), "web-app"), nil)
+  same("a shared server's files aren't its own", matched(hold("codex-app-server", 8), "web-app"), nil)
+  same("of two with one name, the open one", matched(NONE, "Paging | web-app"), nil)
+  hold("codex", 5)
+  same("once it is open", matched(NONE, "Paging | web-app"), 5)
+  for _, pid in ipairs(held) do
+    run("pkill -P " .. pid .. " 2>/dev/null; true")
+  end
+end
+
+-- What's read
+local function add(n, text) write(file_of(n), text, "a") end
+add(4, item(10, "UserMessage", "Fix it") .. item(20, "AgentMessage", "Done. Shall I merge?"))
+local out = sh(NONE, "Fix the login | api")
+same("the prompt", get(out, "prompt"), (item(10, "UserMessage", "Fix it"):gsub("\n", "")))
+same("the last message", get(out, "said"), (item(20, "AgentMessage", "Done. Shall I merge?"):gsub("\n", "")))
+same("the folder", get(out, "cwd"), "/work/api")
+local size = get(out, "size")
+same("nothing new, nothing read", get(sh(NONE, "Fix the login | api", size, "0", file_of(4)), "size"), nil)
+local line = item(30, "UserMessage", "Yes")
+add(4, line:sub(1, 40))
+out = sh(NONE, "Fix the login | api", size, "0", file_of(4))
+same("half a line waits", (get(out, "prompt") or "none") .. (get(out, "size") or size), "none" .. size)
+add(4, line:sub(41))
+out = sh(NONE, "Fix the login | api", size, "0", file_of(4))
+same("until it's whole", get(out, "prompt"), (line:gsub("\n", "")))
+same("and only what's new is read", get(out, "said"), nil)
+add(4, (('{"type":"response_item","payload":{"type":"other","text":"%s"}}\n'):format(("y"):rep(999))):rep(2100))
+same("a prompt far back in a long session", get(sh(NONE, "Fix the login | api"), "prompt"), (line:gsub("\n", "")))
+run("rm -rf " .. quote(home))
+
+-- What the list makes of it. Here the "JSON" is a name for a table.
+local decode = rex.json.decode
+local function event(at, payload) return { timestamp = tostring(at), payload = payload } end
+local function text_item(kind, words)
+  return { type = "item_completed", item = { type = kind, content = { { type = "text", text = words } } } }
+end
+local EVENTS = {
+  ask = event(now - 90, text_item("UserMessage", "Fix the login page")),
+  yes = event(now - 10, { type = "user_message", message = "Yes" }),
+  commentary = event(now - 80, text_item("AgentMessage", "Looking.")),
+  final = event(now - 60, { type = "task_complete", last_agent_message = "Fixed.\n\nShall I merge?" }),
+  odd = { payload = { type = "item_completed", item = { type = "UserMessage", content = "?" } } },
+}
+rex.json.decode = function(value) return EVENTS[value] end
+local here = config.MACHINES[1]
+local function row_after(title, printed, updated)
+  local row = {
+    key = "k",
+    pid = 7,
+    title = title,
+    app = "codex",
+    msg = "",
+    state = "done",
+    updated_at = tostring(updated or now - 60),
+    background = {},
+  }
+  local args = gather.codex_args({ row }, here.claude)
+  codex.read(here, { row }, printed)
+  agents.publish(here, { row }, now)
+  agents.rebuild()
+  return config.shared.rows[1], args[1]
+end
+here.claude = {}
+local FILE = "7\tfile\t/s/rollout-2026-01-02T03-04-05-" .. id_of(4) .. ".jsonl\n7\tcwd\t/work/api\n7\tbranch\tlogin\n"
+local ALL = FILE .. "7\tprompt\task\n7\tsaid\tfinal\n7\tacted\t" .. (now - 60) .. "\n7\tsize\t500\n"
+local row, arg = row_after("⠙ Fix the login | api", ALL)
+same("the spinner isn't part of the name", arg, "7\t\t1\t\tFix the login | api")
+same("a Codex question needs you", row.group .. ": " .. row.needs, "needs: Shall I merge?")
+same("the summary is what it was asked for", row.summary, "Fix the login page")
+same("the message", drawn(message.message_lines(row.said, 40)), "Fixed.")
+same("folder and branch", row.folder .. " " .. row.branch, "api login")
+row, arg = row_after("[ ! ] Action Required | Fix the login | api", FILE)
+same(
+  "a known session isn't searched for",
+  arg,
+  "7\t500\t0\t/s/rollout-2026-01-02T03-04-05-" .. id_of(4) .. ".jsonl\tFix the login | api"
+)
+same("and stays known", row.question, "Shall I merge?")
+row, arg = row_after("Fix the login | api", FILE .. "7\tprompt\tyes\n", now - 5)
+same("news make it look again", arg:match("^7\t500\t(%d)"), "1")
+same("an answer in Codex settles the question", row.question, nil)
+row = row_after("Fix the login | api", FILE .. "7\tprompt\todd\n7\tsaid\todd\n7\tsaid\tunknown\n")
+same("odd events change nothing", row.summary, "Yes")
+row = row_after("api", "")
+same("no match, no old summary", row.summary .. (row.folder or ""), "api")
+same(
+  "Claude Code's script skips Codex",
+  #agents.recap_args({ { pid = 7, app = "codex" }, { pid = 8, app = "claude-code" } }, {}),
+  1
+)
+rex.json.decode = decode
+here.claude = {}

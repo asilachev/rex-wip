@@ -173,4 +173,28 @@ function gather.agents(attach)
   return rows, front, visible, #sessions.sessions
 end
 
+function gather.is_codex(row) return row.app == "codex" and row.pid > 0 end
+
+-- Codex's title without what it puts in front while it works or waits: "⠙ " and "[ ! ] Action
+-- Required | ". The rest names its session.
+local function codex_title(row)
+  return (row.title:gsub("^\226[\160-\163][\128-\191] ", ""):gsub("^%[ . %] Action Required | ", ""))
+end
+
+-- Changes whenever a Codex agent may have moved to another session.
+function gather.codex_mark(row) return codex_title(row) .. "\t" .. tostring(row.updated_at) end
+
+-- The arguments for codex.sh, from what's known of each process: { size, file, mark }.
+function gather.codex_args(rows, known)
+  local args = {}
+  for _, row in ipairs(rows) do
+    if gather.is_codex(row) then
+      local c = known[tostring(row.pid)] or {}
+      local look = c.mark ~= gather.codex_mark(row) and "1" or "0"
+      args[#args + 1] = table.concat({ row.pid, c.size or "", look, c.file or "", codex_title(row) }, "\t")
+    end
+  end
+  return args
+end
+
 return gather
