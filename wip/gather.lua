@@ -8,13 +8,13 @@ local function clean(text) return (tostring(text or ""):gsub("%c", " "):gsub("%s
 gather.clean = clean
 
 -- Rex 1.0 has no block methods in Lua, but takes the same calls by name.
-local function ask(session_id, block_id, what)
+local function ask(session_id, block_id, what, args)
   local ok, answer = pcall(function()
     local handle = rex.block(block_id)
-    return handle[what](handle, {})
+    return handle[what](handle, args or {})
   end)
   if ok and answer then return answer end
-  return (rex.call("com.superlogical.terminal." .. what, { session_id = session_id, block_id = block_id }))
+  return (rex.call("com.superlogical.terminal." .. what, { session_id = session_id, block_id = block_id, args = args }))
 end
 gather.ask = ask
 
@@ -158,7 +158,7 @@ function gather.agents(attach)
             end
           else
             row.state, row.msg = r.state, clean(r.msg or r.title)
-            row.updated_at = r.updated_at
+            row.updated_at, row.kind = r.updated_at, r.kind
           end
         end
       end

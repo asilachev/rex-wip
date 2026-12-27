@@ -66,7 +66,7 @@ local function settle(row, now)
   if row.other then
     row.group = "quiet"
   elseif answered then
-    row.group, row.doing = "working", "You said: " .. answered.text
+    row.group, row.doing = "working", (answered.chose and "You chose: " or "You said: ") .. answered.text
   elseif row.state == "working" then
     row.group = "working"
   elseif stuck then
@@ -236,6 +236,9 @@ end
 
 local function can_type(row) return not row.other and not row.stuck end
 
+-- Whether its choices were read, and none of them is on its way.
+local function can_choose(row) return row.state == "blocked" and row.choice ~= nil and not shared.answered[row.id] end
+
 return {
   recap_args = recap_args,
   read_recaps = read_recaps,
@@ -246,4 +249,5 @@ return {
   neighbours = neighbours,
   state_of = state_of,
   can_type = can_type,
+  can_choose = can_choose,
 }

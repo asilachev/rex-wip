@@ -1,8 +1,10 @@
--- What reaches out of the dashboard: opening an agent's tab, and sending it a reply.
+-- What reaches out of the dashboard: opening an agent's tab, and sending it a reply or a choice.
 local config = require("wip.config")
 local text = require("wip.text")
 local agents = require("wip.agents")
 local remote = require("wip.remote")
+local gather = require("wip.gather")
+local prompt = require("wip.prompt")
 
 local shared, demo = config.shared, config.demo
 local clean = text.clean
@@ -198,7 +200,43 @@ local function deliver(row, text)
   shared.say("Not sent: " .. name_of(shared.rows, row) .. " is no longer running.")
 end
 
+local CHOOSE = [[
+rex.call("session.attach", { session_id = data.session_id })
+print(rex.json.encode(prompt.answer(gather, data)))
+]]
+
+-- Presses a choice in an agent's terminal, if it still shows the prompt it was picked
+-- from. The machine it runs on checks that and presses it in one step.
+local function choose(row, choice, n)
+  local name = name_of(shared.rows, row)
+  if demo then
+    demo.reply(row.id, choice.options[n].label, rex.time.now())
+    return shared.say("Sent to " .. name)
+  end
+  local function finish(answer, err)
+    local result = answer and answer.result
+    if result == "sent" then return shared.say("Sent to " .. name) end
+    shared.answered[row.id] = nil
+    rebuild()
+    if result == "changed" then
+      shared.say("Not sent: " .. name .. " no longer shows that prompt.", true)
+    elseif result == "gone" then
+      shared.say("Not sent: " .. name .. " is no longer running.")
+    else
+      shared.say("Maybe not sent, so check it: " .. clean(answer and answer.err or err), true)
+    end
+  end
+  local data = { session_id = row.session_id, block_id = row.block_id, pid = row.pid, n = n, choice = choice }
+  if not row.machine.remote then return finish(prompt.answer(gather, data)) end
+  shared.say("Sending to " .. name .. "…")
+  run_on(row.machine, data, CHOOSE, function(answer, err)
+    finish(answer, err)
+    row.machine.next = 0
+  end)
+end
+
 return {
   go_to = go_to,
   deliver = deliver,
+  choose = choose,
 }

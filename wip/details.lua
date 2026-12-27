@@ -11,15 +11,46 @@ local shared = config.shared
 local CHAR, flow, fit, age = text.CHAR, text.flow, text.fit, text.age
 local message_lines = message.message_lines
 local COLORS, look, dress = style.COLORS, style.look, style.dress
-local name_of, tab_of, neighbours, state_of, can_type =
-  agents.name_of, agents.tab_of, agents.neighbours, agents.state_of, agents.can_type
+local name_of, tab_of, neighbours, state_of, can_type, can_choose =
+  agents.name_of, agents.tab_of, agents.neighbours, agents.state_of, agents.can_type, agents.can_choose
 local rows_of = editor.rows_of
 local put, put_right, tags_of = page.put, page.put_right, page.tags_of
 
+-- A prompt's question and choices as the lines of the box: { text, colour, x }.
+local function choice_lines(choice, width)
+  local out = {}
+  local function add(text, color, x)
+    for _, line in ipairs(rex.text.wrap(text, math.max(4, width - 3 - x))) do
+      out[#out + 1] = { line, color, x }
+    end
+  end
+  add(choice.question, "bright", 3)
+  for _, option in ipairs(choice.options) do
+    out[#out + 1] = { tostring(option.n), option.own and "faint" or "you", 3, number = true }
+    add(option.label .. (option.own and " (in its tab)" or ""), option.own and "faint" or "text", 6)
+    for _, line in ipairs(option.more) do
+      add(line, "faint", 6)
+    end
+  end
+  -- A number stands on the same line as its label.
+  local rows, y = {}, 0
+  for _, line in ipairs(out) do
+    if not (rows[y] and rows[y].number and not line.number) then
+      y = y + 1
+      rows[y] = { number = line.number }
+    else
+      rows[y].number = nil
+    end
+    table.insert(rows[y], line)
+  end
+  return rows
+end
+
 -- The selected agent in full: what it's about, the last thing it said,
 -- ending in what it asks, and your reply right below. The message gets the room
--- that's left, so the reply box stays in view, unless self.full.
-local function detail_page(self, row, width, height)
+-- that's left, so the reply box stays in view, unless self.full. While you choose and
+-- there's no room for everything, it's just the prompt (bare).
+local function detail_page(self, row, width, height, bare)
   local page, now = { lines = {}, height = 0 }, rex.time.now()
   local name, state = name_of(self.all, row), state_of(row, now)
 
@@ -52,9 +83,9 @@ local function detail_page(self, row, width, height)
     say("There's no agent in this tab.", "faint", 2)
     return page
   end
-  say(row.about ~= "" and row.about or row.title, "text", 5)
+  if not bare then say(row.about ~= "" and row.about or row.title, "text", 5) end
 
-  for n = 1, math.min(3, #row.background) do
+  for n = 1, bare and 0 or math.min(3, #row.background) do
     say("Running: " .. row.background[n], "faint", 1)
   end
 
@@ -71,12 +102,27 @@ local function detail_page(self, row, width, height)
   end
   local asks = label and flow(text, width, 8) or {}
   local typing = self.typing == "reply" and self.replying == row.key
+  local choosing = self.typing == "choice" and self.replying == row.key
+  local choice = choosing and self.choosing.choice or can_choose(row) and row.choice or nil
   local field_rows, cy, cx = { "" }, 1, 1
+  if choice then
+    label, field_rows = "Needs you", choice_lines(choice, width)
+    -- Word for word, as code: marks that mean bold elsewhere are part of a command.
+    asks = message_lines({ { code = choice.what } }, width)
+    local limit = math.max(4, math.floor(height * 0.4))
+    if #asks > limit and not choosing then
+      local missing = #asks - limit + 1
+      for n = #asks, limit, -1 do
+        asks[n] = nil
+      end
+      asks[limit] = { { text = "… " .. missing .. " more lines, r shows them", kind = "link" } }
+    end
+  end
   if typing then
     field_rows, cy, cx = rows_of(self.field, width - 5)
   end
 
-  if row.said and #row.said > 0 then
+  if row.said and #row.said > 0 and not bare then
     divide()
     put(page, y, 1, { look("you", "bold")("Its last message") })
     local at = row.said_at
@@ -85,7 +131,7 @@ local function detail_page(self, row, width, height)
     end
     y = y + 1
     local all = message_lines(row.said, width)
-    local below = (label and #asks + 1 + gap or 0) + 1 + #field_rows + 2 + (typing and self.next_up and 1 or 0)
+    local below = (label and #asks + 1 + gap or 0) + 1 + #field_rows + 2 + ((typing or choosing) and self.next_up and 1 or 0)
     local limit = self.full == row.key and #all or math.max(3, height - below - y + 1)
     if #all > limit then
       while limit > 2 and #all[limit - 1] == 0 do
@@ -117,12 +163,13 @@ local function detail_page(self, row, width, height)
   -- Your reply. While you type, the box has an amber edge and grows with the text.
   y = y + 1
   page.box = { y = y, h = #field_rows + 2 }
+  local active = typing or choosing
   for n = 0, page.box.h - 1 do
     put(
       page,
       y + n,
       1,
-      { look(typing and "you" or "text", nil, true)((typing and "▎" or " ") .. (" "):rep(width - 1)) }
+      { look(active and "you" or "text", nil, true)((active and "▎" or " ") .. (" "):rep(width - 1)) }
     )
   end
   if typing then
@@ -135,6 +182,13 @@ local function detail_page(self, row, width, height)
       at = at + rex.text.width(c)
     end
     put(page, y + cy, 2 + cx, { rex.tui.style { fg = COLORS.card, bg = COLORS.text }(cell) })
+  elseif choice then
+    for n, pieces in ipairs(field_rows) do
+      for _, piece in ipairs(pieces) do
+        put(page, y + n, piece[3], { look(piece[2], piece.number and "bold" or nil, true)(piece[1]) })
+      end
+    end
+    if not choosing then put(page, y + 1, width - 2, { look("soft", "bold", true)("r") }) end
   elseif can_type(row) then
     local kept = shared.drafts[row.id]
     local hint = fit(kept and "Draft: " .. kept or "Reply to " .. name, width - 12)
@@ -150,7 +204,7 @@ local function detail_page(self, row, width, height)
     put(page, y + 1, width - 6, { look("soft", "bold", true)("enter") })
   end
   y = y + page.box.h
-  if typing and self.next_up then
+  if active and self.next_up then
     put(
       page,
       y,
@@ -161,6 +215,7 @@ local function detail_page(self, row, width, height)
       )
     )
   end
+  if choosing and not bare and page.height > height then return detail_page(self, row, width, height, true) end
   return page
 end
 

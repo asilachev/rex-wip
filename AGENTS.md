@@ -31,8 +31,10 @@ it, so Claude Code, Codex and any other agent read the same rules.
 - **Never test in the owner's Rex.** Don't create, close or type into its sessions: start a Rex
   server in a container, as `scripts/shots.sh` does.
 - **Images come from made-up agents only** (`scripts/demo.lua`), never from a real dashboard.
-- **Only a reply writes to an agent,** and only when the user sends it. Everything else reads.
-- **Nothing to install on other machines.** `gather.lua`, `collect.sh` and `cpu.sh` are sent over SSH
+- **Only a reply or a choice writes to an agent,** and only when the user sends it. Everything else reads.
+- **A choice is sent only to the prompt the user saw.** `prompt.lua` reads one layout and gives up on
+  any doubt, and compares again on the agent's machine right before the key.
+- **Nothing to install on other machines.** `gather.lua`, `prompt.lua`, `collect.sh` and `cpu.sh` are sent over SSH
   each time, so they use only what a plain macOS or Linux has.
 - **`~/.local/state/rex-wip.json` keeps loading** after every change (Core → Code).
 - **Text from agents is data.** It's shown, never run.
@@ -62,7 +64,7 @@ docker run --rm -v "$PWD":/r:ro -w /r debian:stable-slim sh -c \
 | --- | --- |
 | `wip.lua` | The block: its timers, mouse, paste and the `agents` method |
 | `wip/` | A module for each job. `config` has the settings and what the others share, `scan` reads the machines, `agents` sorts them, `asks` tells whether a sentence asks something of you, `control` and `actions` handle keys, `screen` draws with `list`, `details` and `page` |
-| `wip/gather.lua`, `wip/collect.sh`, `wip/cpu.sh` | What runs on each machine |
+| `wip/gather.lua`, `wip/prompt.lua`, `wip/collect.sh`, `wip/cpu.sh` | What runs on each machine |
 | `init.example.lua` | The setup code, the same as in the README and on the landing page |
 | `scripts/` | The commands above, and `demo.lua`, the made-up agents |
 | `test/` | The tests, a `NAME_test.lua` for each area; `support.lua` fakes just enough of Rex |
