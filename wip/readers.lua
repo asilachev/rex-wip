@@ -52,13 +52,8 @@ readers.LIST = {
   },
 }
 
-local files = {}
-local function file(name)
-  files[name] = files[name] or remote.read_file(name)
-  return files[name]
-end
-function readers.common() return file("common.sh") end
-function readers.code(reader) return file(reader.script) end
+function readers.common() return remote.script("common.sh") end
+function readers.code(reader) return remote.script(reader.script) end
 
 -- What the other machines need of LIST.
 function readers.to_send()

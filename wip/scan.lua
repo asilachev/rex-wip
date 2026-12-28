@@ -17,7 +17,7 @@ local announce = require("wip.announce")
 local shared, settings, demo, MACHINES = config.shared, config.settings, config.demo, config.MACHINES
 local clean = text.clean
 local recap_args, read_recaps, publish, rebuild = agents.recap_args, agents.read_recaps, agents.publish, agents.rebuild
-local read_file, run_on = remote.read_file, remote.run_on
+local run_on = remote.run_on
 
 local function scan()
   if shared.busy then return end
@@ -40,6 +40,7 @@ local function scan()
       end
       return
     end
+    remote.check_scripts()
     local rows, blind
     rows, here.front, shared.visible, here.sessions, blind = gather.agents(false, readers.LIST)
     prompt.attach(gather, rows)
@@ -110,18 +111,17 @@ print(rex.json.encode{
 
 local function scan_remote(machine)
   machine.busy, machine.asked = true, rex.time.now()
-  machine.collect = machine.collect or read_file("collect.sh")
-  machine.cpu_script = machine.cpu_script or read_file("cpu.sh")
+  remote.check_scripts()
   local sizes, known = { none = "" }, { none = {} }
   for pid, c in pairs(machine.claude) do
     sizes[pid] = agents.read_so_far(c)
     if c.mark then known[pid] = { size = c.size, file = c.file, mark = c.mark } end
   end
   local data = {
-    collect = machine.collect,
+    collect = remote.script("collect.sh"),
     common = readers.common(),
     readers = readers.to_send(),
-    cpu = machine.cpu_script,
+    cpu = remote.script("cpu.sh"),
     sizes = sizes,
     known = known,
   }
