@@ -199,6 +199,9 @@ local function draw_footer(self, screen)
   elseif self.filter then
     hint("esc", "clear filter")
   end
+  -- For bug reports, where it's in nobody's way. The screenshots don't need a new one each time.
+  local version = "v" .. config.VERSION
+  if not config.demo and x + #version <= width then screen:print(width - #version - 1, y, look("faint")(version)) end
 end
 
 local function draw_list(self, screen, width, height)

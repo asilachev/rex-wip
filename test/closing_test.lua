@@ -128,6 +128,7 @@ local function asked()
 end
 
 start(agent("docs"))
+same("the version is in the footer", draw():find("v" .. config.VERSION, 1, true) ~= nil, true)
 press("x")
 same("x closes nothing", asked(), "")
 same("it asks", self.closing.question, "Close this tab? docs, tab 4.")
