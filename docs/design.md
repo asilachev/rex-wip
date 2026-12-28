@@ -3,7 +3,7 @@
 The reference is the design file, `~/Graphics/rex-wip.pen`, on the owner's Mac. It holds the
 screens, their states, the named parts, the logo and the landing page. `README parts` and
 `README row` are exported by hand to `docs/images/parts.png` and `docs/images/parts-row.png`; every
-other image comes from `scripts/shots.sh`, except `site/og.png`, made for the announcement.
+other image comes from `scripts/shots.sh`.
 
 ## The parts
 
@@ -34,7 +34,7 @@ aren't checked: they carry no meaning.
 
 ## Taste
 
-The owner's feedback, all from 2026-12-26 and 2026-12-27:
+The owner's feedback, from 2026-12-26 on:
 
 - **A list, not cards:** it fits smaller screens and suits the keyboard.
 - **No tree or timeline lines** in the list.
@@ -47,4 +47,9 @@ The owner's feedback, all from 2026-12-26 and 2026-12-27:
 - **Bright gradients** behind images, never white.
 - **A window on the landing page** has a gap below it, or runs under the edge; it never ends exactly
   on it.
+- **Headings on the landing page** are in Funnel Display, which the owner picked from seven fonts on
+  2026-12-28. One that is a single sentence has no full stop.
+- **GitHub's mark** goes before every button and menu link to GitHub.
+- **No line below the last row** of a table or list, such as the keys.
+- **An Oxford comma** in every list of three or more, on the landing page and in the README.
 - **The logo** follows the house wordmark, with a green square centred on the letters' height.

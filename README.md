@@ -9,11 +9,14 @@ It's a Rex block written in Lua, not a separate app. It covers the tabs on your 
 - **Sorted by what needs you.** Agents that asked something or want a permission come first, then the ones at work, then the rest.
 - **A summary of every agent,** taken from Claude Code's own recaps, or from what you asked the others for, so you don't have to open a tab to remember what it was for.
 - **Answer in place.** Type a reply or pick a choice, and it goes on to the next agent that's waiting.
-- **Works with the keyboard, the mouse and a phone.**
+- **Works with the keyboard, the mouse, and a phone.**
 
 ## Install
 
-You need Rex Server 1.1, a preview version at the moment. Its Lua blocks are experimental, so an update of Rex may break this.
+You need Rex Server 1.1, a preview version at the moment. Its Lua blocks are experimental, so an update of Rex may break this. Restarting the server stops what runs in your tabs.
+
+- **On a Mac:** Settings > Server > Server Version, then the info button next to Installed, and choose Preview.
+- **On Linux:** `curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh -s -- --channel preview`
 
 ```sh
 git clone https://github.com/asilachev/rex-wip ~/.config/rex/rex-wip
@@ -46,7 +49,7 @@ To let `enter` open an agent's tab, turn on **Remote Control** in the Rex app (S
 
 **Header**
 
-- **Counts:** how many agents need you, work or are quiet.
+- **Counts:** how many agents need you, work, or are quiet.
 - **Away note:** what finished or got stuck while no dashboard was in front, for 5 minutes or more. It shows for a minute.
 - **Machines:** each machine with its CPU graph and load, out of all its cores.
 
@@ -112,7 +115,7 @@ Below 100 columns the list and the details take turns.
 | `enter` | Goes to the agent's tab and pane |
 | `r` | Writes a reply. `enter` sends it and goes on to the next agent that needs you, `tab` skips one, `esc` stops and keeps the draft |
 | `r`, then `1` to `9` | Picks a choice of an agent that waits for one, and goes on to the next agent. `esc` stops |
-| `/` | Filters as you type, by tab, folder, branch, machine or text. `up` and `down` end the typing and keep the filter, `esc` clears it |
+| `/` | Filters as you type, by tab, folder, branch, machine, or text. `up` and `down` end the typing and keep the filter, `esc` clears it |
 | `c` | Switches between the full and the compact list |
 | `x`, then `y` | Closes the tab of a quiet agent, or one without an agent |
 | `right` `left` | Shows all of a long message and moves through it, or goes back. In narrow windows, opens and closes the agent |
@@ -155,9 +158,9 @@ rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
 | `remote_refresh_seconds` | `10` | How often the other machines are |
 | `stale_days` | `2` | After how many days without news an agent counts as quiet |
 
-**[`docs/settings.md`](docs/settings.md)** explains each one, with examples, what other machines need, every colour's name, how to add a theme and what to do when something is wrong.
+**[`docs/settings.md`](docs/settings.md)** explains each one, with examples, what other machines need, every colour's name, how to add a theme, and what to do when something is wrong.
 
-![The dashboard in Tokyo Night, Gruvbox dark, Catppuccin Mocha and Catppuccin Latte](docs/images/themes.png)
+![The dashboard in Tokyo Night, Gruvbox dark, Catppuccin Mocha, and Catppuccin Latte](docs/images/themes.png)
 
 ## Which agents it knows
 
@@ -175,22 +178,22 @@ rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
 
 - **Nothing is guessed.** An agent that can't be matched to one session for certain shows its title and status only.
 - **Codex** is matched by its terminal's title, or by the files it has open. The project and thread name can appear anywhere among the other title items (#26). With two sessions of the same name in one folder, `/rename` in Codex tells them apart.
-- **Pi and Crush** are matched by the moment they start or finish their work, so one that you've just opened, resumed or interrupted shows its session from your next prompt on.
+- **Pi and Crush** are matched by the moment they start or finish their work, so one that you've just opened, resumed, or interrupted shows its session from your next prompt on.
 - **OpenCode** is matched by its title and folder. While it runs a tool it may as well be waiting for your permission, so it's shown as quiet.
 - **Gemini CLI** is matched when it's the only one in its folder, from your first prompt on. It writes a prompt down when it answers, so the summary can lag.
 - **OpenCode and Gemini CLI** don't tell Rex when they're at their prompt, so nothing is typed into them, and their tabs aren't closed from here.
 
 ## Your data
 
-- Which agents run, and whether they work, comes from Rex. Summaries, messages and questions come from the agents' own files, which are only read: Claude Code's in `~/.claude`, Codex's in `~/.codex` (the names of its sessions in `session_index.jsonl`, and the running ones in `sessions/`), Pi's in `~/.pi/agent/sessions`, Crush's in the `crush.db` it has open, OpenCode's in `~/.local/share/opencode/opencode.db` and Gemini CLI's in `~/.gemini/tmp`. Choices come from the screen of the agent's terminal. Other agents show their title and status message only.
+- Which agents run, and whether they work, comes from Rex. Summaries, messages, and questions come from the agents' own files, which are only read: Claude Code's in `~/.claude`, Codex's in `~/.codex` (the names of its sessions in `session_index.jsonl`, and the running ones in `sessions/`), Pi's in `~/.pi/agent/sessions`, Crush's in the `crush.db` it has open, OpenCode's in `~/.local/share/opencode/opencode.db`, and Gemini CLI's in `~/.gemini/tmp`. Choices come from the screen of the agent's terminal. Other agents show their title and status message only.
 - Only Claude Code writes recaps, so the summary of the others is your last prompt.
 - Nothing is sent anywhere, except between your machine and the ones you add.
-- What you've looked at is kept in `~/.local/state/rex-wip.json`: session IDs and times, your choice of list and the CPU rate.
+- What you've looked at is kept in `~/.local/state/rex-wip.json`: session IDs and times, your choice of list, and the CPU rate.
 - Agents can read the list too, with `rex block call -b BLOCK agents '{}'`.
 
 ## Development
 
-`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `tabs.lua`, `collect.sh`, `cpu.sh`, `common.sh` and the script of each agent in `readers.lua` are also what runs on your other machines, sent over SSH or Rex each time. `readers.lua` says how to add an agent.
+`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `tabs.lua`, `collect.sh`, `cpu.sh`, `common.sh`, and the script of each agent in `readers.lua` are also what runs on your other machines, sent over SSH or Rex each time. `readers.lua` says how to add an agent.
 
 ```sh
 scripts/check.sh   # lint and tests, the same as CI
@@ -198,10 +201,10 @@ scripts/shots.sh   # the screenshots, from made-up agents in a container
 scripts/live.sh    # compares the published site with site/
 ```
 
-`site/` is the landing page. It's plain HTML and CSS, and a push to `master` publishes it. Its fonts, Inter and Geist Mono, are under the SIL Open Font License ([sources and licences](site/fonts/SOURCES.md)).
+`site/` is the landing page. It's plain HTML and CSS, and a push to `master` publishes it. Its fonts, Funnel Display, Inter, and Geist Mono, are under the SIL Open Font License ([sources and licences](site/fonts/SOURCES.md)).
 
 After a change, `rex config reload` updates the dashboards that are open.
 
 ## Licence
 
-[MIT](LICENSE), for everything but the fonts in `site/fonts`. This is an unofficial project, not made by the people behind Rex or Claude Code. The colours are from [Nord](https://www.nordtheme.com), [Catppuccin](https://github.com/catppuccin/palette), Tokyo Night ([VS Code](https://github.com/tokyo-night/tokyo-night-vscode-theme) and [Neovim](https://github.com/folke/tokyonight.nvim)) and [Gruvbox](https://github.com/morhetz/gruvbox), some of them darker or lighter so that text stays readable, and the graphs are drawn the way [btop](https://github.com/aristocratos/btop) draws them.
+[MIT](LICENSE), for everything but the fonts in `site/fonts`. This is an unofficial project, not made by the people behind Rex or Claude Code. The colours are from [Nord](https://www.nordtheme.com), [Catppuccin](https://github.com/catppuccin/palette), Tokyo Night ([VS Code](https://github.com/tokyo-night/tokyo-night-vscode-theme) and [Neovim](https://github.com/folke/tokyonight.nvim)), and [Gruvbox](https://github.com/morhetz/gruvbox), some of them darker or lighter so that text stays readable, and the graphs are drawn the way [btop](https://github.com/aristocratos/btop) draws them.

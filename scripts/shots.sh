@@ -38,6 +38,9 @@ shot() { sleep 0.6; rex capture -b "$block" --format html >"/root/shots/$1.txt";
 size 168 46
 sleep 20 # by now one agent has finished and one has got stuck
 shot list
+size 124 26
+shot og
+size 168 46
 key r
 type_in "20, and load more on scroll"
 shot reply
@@ -78,6 +81,11 @@ sleep 5 # until the footer's notice is gone
 key home
 key r
 shot choice
+size 67 29
+shot prompt
+size 46 29
+shot narrow-prompt
+size 120 30
 key esc
 type_in "/quickstart"
 key up
@@ -141,6 +149,22 @@ render_themes() {
     done
   } >"$work/themes.html"
   picture themes 1400 920 "$DOCS"
+  cp "$DOCS/themes.png" "$SITE/themes.png"
+}
+
+# The picture of a link to the landing page, with its gradient and headline.
+render_og() {
+  {
+    page 1012 488
+    printf '<style>@font-face{font-family:F;font-weight:300 800;src:url("file://%s/site/fonts/FunnelDisplay-latin.woff2")}' "$PWD"
+    printf 'body{display:block;height:675px;background:radial-gradient(40%% 45%% at 0 100%%,#00a9dc,#00a9dc00),'
+    printf 'linear-gradient(60deg,#0b6bf2,#5b45f5 50%%,#a834ea)}'
+    printf 'h1{margin:0;padding:26px 0 22px;text-align:center;color:#fff;font:700 56px/1.1 F;letter-spacing:-.025em}'
+    printf 'main{zoom:1.1;margin:0 auto;box-shadow:0 20px 56px #0b102680}</style><h1>Know what every agent needs</h1><main>'
+    cat "$work/og.txt"
+    printf '</main>'
+  } >"$work/og.html"
+  picture og 1200 675 site
 }
 
 docker cp -q "$name:/root/shots/." "$work/"
@@ -170,6 +194,9 @@ together render answer 168 37 "$SITE"
 together render next 86 22 "$SITE"
 together render compact-list 80 25 "$SITE"
 together render narrow 46 27 "$SITE"
+together render prompt 67 29 "$SITE"
+together render narrow-prompt 46 29 "$SITE"
+together render_og
 together render narrow-list 46 25 "$SITE"
 finish
 echo "Screenshots are in docs/images and site/images."
