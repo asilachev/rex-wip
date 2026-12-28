@@ -13,7 +13,10 @@ It's a Rex block written in Lua, not a separate app. It covers the tabs on your 
 
 ## Install
 
-You need Rex Server 1.1, a preview version at the moment. Its Lua blocks are experimental, so an update of Rex may break this.
+You need Rex Server 1.1, a preview version at the moment. Its Lua blocks are experimental, so an update of Rex may break this. Restarting the server stops what runs in your tabs.
+
+- **On a Mac:** Settings > Server > Server Version, then the info button next to Installed, and choose Preview.
+- **On Linux:** `curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh -s -- --channel preview`
 
 ```sh
 git clone https://github.com/asilachev/rex-wip ~/.config/rex/rex-wip
