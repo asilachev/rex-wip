@@ -3,6 +3,14 @@
 Versions follow [semantic versioning](https://semver.org). While Rex's Lua blocks are
 experimental, versions stay below 1.0.
 
+## Unreleased
+
+### Fixed
+
+- Codex agents keep their summary when the terminal's title puts the project first, or shows the
+  progress of tasks (#26). Thanks to [novadev94](https://github.com/novadev94).
+- An update that changes only the shell scripts is used without restarting Rex (#23).
+
 ## 0.2.0 · 2026-12-27
 
 ### Added

@@ -10,6 +10,20 @@ local function read_file(name)
   return r.stdout
 end
 
+-- The shell scripts, kept until one changes on disk. Rex restarts a plugin only when its Lua or
+-- its settings change, so an update of a script alone wouldn't be seen (#23).
+local scripts, sums = {}, nil
+local function script(name)
+  scripts[name] = scripts[name] or read_file(name)
+  return scripts[name]
+end
+local function check_scripts()
+  local r = rex.exec({ "/bin/sh", "-c", 'cksum "$1"/wip/*.sh', "sh", settings.dir }, { timeout = 5 })
+  if r and r.ok and r.stdout ~= sums then
+    scripts, sums = {}, r.stdout
+  end
+end
+
 -- Text as a Lua expression that no character in it can break out of.
 local function literal(text)
   return '(("'
@@ -44,6 +58,7 @@ local function run_on(machine, data, code, done)
 end
 
 return {
-  read_file = read_file,
+  script = script,
+  check_scripts = check_scripts,
   run_on = run_on,
 }
