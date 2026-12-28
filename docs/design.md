@@ -51,4 +51,5 @@ The owner's feedback, from 2026-12-26 on:
   2026-12-28. One that is a single sentence has no full stop.
 - **GitHub's mark** goes before every button and menu link to GitHub.
 - **No line below the last row** of a table or list, such as the keys.
+- **An Oxford comma** in every list of three or more, on the landing page and in the README.
 - **The logo** follows the house wordmark, with a green square centred on the letters' height.
