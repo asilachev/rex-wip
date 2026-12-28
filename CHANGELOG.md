@@ -3,7 +3,7 @@
 Versions follow [semantic versioning](https://semver.org). While Rex's Lua blocks are
 experimental, versions stay below 1.0.
 
-## Unreleased
+## 0.2.1 · 2026-12-28
 
 ### Fixed
 
