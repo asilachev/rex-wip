@@ -40,18 +40,42 @@ local first = assert(list.sessions, "Missing Rex session list")[1]
 print(first and assert(first.session_id) or "empty")
 ]]
 
--- exec.session has no stdin. Hand the script to the shell through its environment,
--- then pipe it to Rex without putting replies in argv or exporting them to readers.
-local BRIDGE = [[
-local r, err = rex.exec.session({
-  "/bin/sh", "-c", 'script=$WIP_SCRIPT; unset WIP_SCRIPT; printf %s "$script" | rex do -',
-}, { env = { WIP_SCRIPT = io.read("*a") }, timeout = 22 })
+-- exec.session has no stdin. Linux limits each environment string individually,
+-- so split at UTF-8 boundaries. Only generated variable names go into shell code.
+local BRIDGE = [=[
+local script = io.read("*a")
+local env, names, values = {}, {}, {}
+local pos = 1
+while pos <= #script do
+  local next_pos = script:find("[^\128-\191]", pos + 65536) or #script + 1
+  local name = "WIP_SCRIPT_" .. (#names + 1)
+  env[name] = script:sub(pos, next_pos - 1)
+  names[#names + 1] = name
+  values[#values + 1] = '"$' .. name .. '"'
+  pos = next_pos
+end
+
+-- The session terminal combines stdout and stderr. Keep warnings out of the
+-- JSON and return only the diagnostic on failure, never partial agent output.
+local command = ("set -u\nset -- %s\nunset %s\n"):format(table.concat(values, " "), table.concat(names, " ")) .. [[
+err=$(mktemp) || exit 1
+# Unlink before running Rex so even a killed command leaves no diagnostic file.
+exec 3<"$err" 4>"$err"
+rm -f "$err" || exit 1
+if out=$(printf %s "$@" | rex do - 2>&4); then
+  printf '%s\n' "$out"
+else
+  head -c 1024 <&3
+  exit 1
+fi
+]]
+local r, err = rex.exec.session({ "/bin/sh", "-c", command }, { env = env, timeout = 22 })
 assert(r, err)
 assert(not r.timed_out, "Remote command timed out")
 assert(not r.truncated, "Remote response was truncated")
-assert(r.ok, "Remote command failed")
+assert(r.ok, r.output and r.output ~= "" and r.output or "Remote command failed")
 print(r.output)
-]]
+]=]
 
 local function execute(argv, stdin, timeout)
   local r, err = rex.exec(argv, { stdin = stdin, timeout = timeout })

@@ -9,16 +9,31 @@ local custom = { "wrapper", "demo" }
 local sessions = { { session_id = "first" } }
 local result = { ok = true, output = "scan" }
 local calls = 0
+local payload, shell
 local function on_host(argv, opts)
   calls = calls + 1
   same("the remote CLI reads stdin", argv[3]:find("rex do -", 1, true) ~= nil, true)
-  same("the script reaches the session", opts.env.WIP_SCRIPT:find("fixture()", 1, true) ~= nil, true)
+  local parts = {}
+  for name, part in pairs(opts.env) do
+    same("each environment entry fits", #part < 128 * 1024, true)
+    parts[tonumber(name:match("^WIP_SCRIPT_(%d+)$"))] = part
+  end
+  same("the script reaches the session intact", table.concat(parts) == payload, true)
   same("the script stays out of remote argv", table.concat(argv):find("fixture()", 1, true), nil)
+  if shell then
+    -- Exercise the actual redirections with a stand-in for the host CLI.
+    local fake = "rex() { cat >/dev/null; echo warning >&2; " .. shell .. "; }\nWIP_SCRIPT_1=test\n"
+    local pipe = assert(io.popen(fake .. "(\n" .. argv[3] .. "\n) && echo success"))
+    local output = pipe:read("*a")
+    pipe:close()
+    return { ok = output:find("success\n$") ~= nil, output = output:gsub("success\n$", ""):gsub("%s+$", "") }
+  end
   return result
 end
 local function cli(argv, opts)
   same("registered host", table.concat(argv, " ", 1, 3), "rex -S build-box")
   if opts.stdin then
+    payload = opts.stdin
     same("the current session", argv[#argv - 2], sessions[1].session_id)
     same("the script stays out of local argv", table.concat(argv):find("fixture()", 1, true), nil)
   end
@@ -90,6 +105,19 @@ result.truncated, result.timed_out = nil, true
 same("a timed out operation fails", run(), nil)
 result = { ok = true, output = "partial" }
 same("a malformed answer fails", run(), nil)
+same("ambiguous results never trigger retries", calls, 4)
+
+result = { ok = true, output = "scan" }
+machine.gather = string.rep("x", 150000)
+same("a script larger than 128 KiB reaches the host", run() ~= nil, true)
+machine.gather = ""
+shell = "echo scan"
+same("a warning on stderr leaves the JSON intact", run() ~= nil, true)
+shell = "echo partial; echo offline >&2; return 1"
+local _, failure = run()
+same("failure includes the host diagnostic", failure:find("offline", 1, true) ~= nil, true)
+same("failure excludes partial stdout", failure:find("partial", 1, true), nil)
+shell = nil
 local before = calls
 sessions = {}
 local empty = assert(run { readers = {} })
