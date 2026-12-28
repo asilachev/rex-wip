@@ -25,7 +25,7 @@ local ROW_LINES = 3
 local function brief(row, width)
   local needs = row.group == "needs"
   local text = needs and row.needs or row.doing or row.about
-  local lines = flow(text, width, needs and ROW_LINES + 1 or ROW_LINES)
+  local lines = text == "" and {} or flow(text, width, needs and ROW_LINES + 1 or ROW_LINES)
   if #lines >= ROW_LINES then return lines, {} end
   local more
   if needs or row.doing then

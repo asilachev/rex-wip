@@ -88,9 +88,11 @@ local READ = [[
 local rows, front, _, sessions, blind = gather.agents(true, data.readers)
 prompt.attach(gather, rows)
 tabs.attach(gather, rows)
+local elsewhere = gather.elsewhere()
+if elsewhere then data.readers = {} end
 local argv = { "/bin/sh", "-c", data.collect, "sh" }
 for _, row in ipairs(rows) do
-  if row.pid > 0 and not gather.reader_of(row, data.readers) then
+  if not elsewhere and row.pid > 0 and not gather.reader_of(row, data.readers) then
     argv[#argv + 1] = row.pid .. ":" .. (data.sizes[tostring(row.pid)] or "")
   end
 end
@@ -102,10 +104,10 @@ for _, reader in ipairs(data.readers) do
   local x = #argv > 4 and rex.exec(argv, { timeout = 15 })
   printed[reader.app] = x and x.ok and x.stdout or nil
 end
-local c = rex.exec({ "/bin/sh", "-c", data.cpu }, { timeout = 10 })
+local c = not elsewhere and rex.exec({ "/bin/sh", "-c", data.cpu }, { timeout = 10 })
 print(rex.json.encode{
   rows = rows, front = front, sessions = sessions, blind = blind, recaps = r and r.stdout or "",
-  printed = printed, cpu = c and c.stdout or "",
+  printed = printed, cpu = c and c.stdout or "", elsewhere = elsewhere,
 })
 ]]
 
@@ -133,6 +135,7 @@ local function scan_remote(machine)
     if answer then
       local ok, bad = pcall(function()
         machine.front, machine.sessions = answer.front or {}, answer.sessions
+        machine.elsewhere = answer.elsewhere
         read_recaps(machine, answer.rows, answer.recaps)
         for _, reader in ipairs(readers.LIST) do
           local printed = (answer.printed or {})[reader.app]

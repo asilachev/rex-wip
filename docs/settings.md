@@ -104,6 +104,14 @@ remotes = {
 }
 ```
 
+**Over Tailscale** it's the same: use the machine's Tailscale name, as long as `ssh` accepts it.
+
+```lua
+remotes = { "my-server.my-tailnet.ts.net" }
+```
+
+**Not `rex -S my-server do -`.** It lists that server's tabs, but runs the script on this machine, where the agents' files aren't. You'd get no folders, summaries or messages, and the footer says so.
+
 `name` is what this machine is called next to the others:
 
 ```lua
@@ -231,4 +239,5 @@ The full or compact list (`c`) and the CPU rate (`-` and `+`) are kept as you le
 
 - **A name it doesn't know, or a value of the wrong kind,** is named in red in the footer. That setting is left out, and the rest work.
 - **A theme that doesn't exist** is named there too, and you get Nord.
+- **"Its command runs here, not there"?** Use the machine's SSH name, as in [Other machines](#other-machines).
 - **Nothing changed?** Run `rex config reload`. If the dashboard doesn't open at all, `rex server logs` has the reason.
