@@ -43,3 +43,8 @@ end
 for name in pairs((theme.load("nord", "dark"))) do
   same("the colour " .. name .. " is explained", guide:find("`" .. name .. "`", 1, true) ~= nil, true)
 end
+
+-- The version in the footer is the latest one in the changelog.
+local changes = assert(io.open("CHANGELOG.md"))
+same("the version", config.VERSION, changes:read("*a"):match("\n## (%d+%.%d+%.%d+)"))
+changes:close()

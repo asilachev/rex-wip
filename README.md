@@ -58,7 +58,7 @@ To let `enter` open an agent's tab, turn on **Remote Control** in the Rex app (S
 
 **Details** of the selected agent: its summary, the background tasks it's running, its last message with tables and code, what it asks, and the box for your reply. A long message is shortened to keep the reply box in view; `right` shows the rest.
 
-**Footer:** the shortcuts, which you can also click, or a notice such as "Sent to search". A problem shows there too: Claude Code's files or Rex can't be read, or a setting is wrong.
+**Footer:** the shortcuts, which you can also click, or a notice such as "Sent to search". The version is on its right when there's room, for bug reports. A problem shows there too: Claude Code's files or Rex can't be read, or a setting is wrong.
 
 ### A row
 

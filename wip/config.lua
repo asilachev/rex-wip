@@ -25,6 +25,7 @@ M.KNOWN = KNOWN -- for the tests
 M.settings.dir = M.settings.dir or rex.fs.home_dir() .. "/.config/rex/rex-wip"
 M.FLAVOR = "asilachev.wip.dashboard"
 M.PLUGIN = "asilachev.wip"
+M.VERSION = "0.2.1" -- the latest one in CHANGELOG.md, which the tests check
 
 -- Made-up agents, only while scripts/shots.sh takes the screenshots: it adds wip/demo.lua
 -- in its container. An installed dashboard has no such module.

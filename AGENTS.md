@@ -60,7 +60,8 @@ docker run --rm -v "$PWD":/r:ro -w /r debian:stable-slim sh -c \
   'apt-get update -qq && apt-get install -y -qq lua5.1 lua-check shellcheck sqlite3 >/dev/null && LUA=lua5.1 scripts/check.sh'
 ```
 
-**A release** is a `CHANGELOG.md` entry and a `vX.Y.Z` tag on `master`.
+**A release** is a `CHANGELOG.md` entry, the same version in `wip/config.lua`, a `vX.Y.Z` tag on
+`master`, and a GitHub release with that entry as its text.
 
 ## Code layout
 
