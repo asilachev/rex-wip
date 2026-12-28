@@ -91,7 +91,7 @@ remotes = {
 
 **SSH is the default.** `"my-server"`, `{ name = "my-server" }` and `{ name = "my-server", transport = "ssh" }` all use SSH. Put the user, port or key in `~/.ssh/config`. Check that `ssh my-server rex version` prints Rex 1.0 or later without asking for a password.
 
-**For a registered Rex host**, use its label from `rex hosts` and set `transport = "rex"`. The dashboard needs `rex` on its PATH, and the host needs at least one session and a version of Rex that supports `rex.exec.session` with `env`. Check that `rex -S build-box ls` lists a session. The dashboard picks a current session each time to run the readers on that machine and scans all its sessions. It never creates a session.
+**For a registered Rex host**, use its label from `rex hosts` and set `transport = "rex"`. The dashboard needs `rex` on its PATH, and the host needs a version of Rex that supports `rex.exec.session` with `env`. The dashboard uses an existing session to read all sessions on that machine. When the last session closes, the next scan clears the host’s rows. The dashboard never creates a session.
 
 There's nothing else to install there. If a machine can't be reached, the dashboard keeps what it last knew and tries reading again after 30 seconds. It never retries a reply, choice or close automatically.
 

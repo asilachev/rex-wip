@@ -64,9 +64,9 @@ end
 same("custom command passes through", machines[5].command, custom)
 local machine = machines[6]
 machine.gather, machine.prompt, machine.tabs = "", "", ""
-local function run()
+local function run(data)
   local answer, problem
-  remote.run_on(machine, {}, "fixture()", function(a, e)
+  remote.run_on(machine, data or {}, "fixture()", function(a, e)
     answer, problem = a, e
   end)
   return answer, problem
@@ -90,8 +90,17 @@ result.truncated, result.timed_out = nil, true
 same("a timed out operation fails", run(), nil)
 result = { ok = true, output = "partial" }
 same("a malformed answer fails", run(), nil)
+local before = calls
 sessions = {}
+local empty = assert(run { readers = {} })
+same("an empty host reports zero sessions", empty.sessions, 0)
+agents.read_recaps(machine, empty.rows, empty.recaps)
+agents.publish(machine, empty.rows, 2)
+same("an empty scan clears old agents", #machine.rows, 0)
+same("an empty scan clears old metadata", next(machine.claude), nil)
 local _, problem = run()
-same("missing sessions are explained", problem:find("No Rex sessions", 1, true) ~= nil, true)
-same("no retries or execution without a session", calls, 4)
+same("actions still fail without a session", problem:find("No Rex sessions", 1, true) ~= nil, true)
+sessions = nil
+same("a missing list is not an empty scan", run { readers = {} }, nil)
+same("no execution without a session", calls, before)
 rex = real

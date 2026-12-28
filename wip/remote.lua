@@ -36,7 +36,8 @@ end
 local SESSION = [[
 local list, err = rex.call("session.list", {})
 assert(list, err)
-print(assert((list.sessions or {})[1], "No Rex sessions on this host").session_id)
+local first = assert(list.sessions, "Missing Rex session list")[1]
+print(first and assert(first.session_id) or "empty")
 ]]
 
 -- exec.session has no stdin. Hand the script to the shell through its environment,
@@ -84,6 +85,11 @@ local function run_on(machine, data, code, done)
       local session, err = execute({ "rex", "-S", machine.name, "do", "-e", SESSION }, nil, 8)
       if not session then return done(nil, err) end
       local id = session:match("^%s*(%S+)%s*$")
+      if id == "empty" then
+        -- Only scans carry readers. Publish an empty snapshot to clear stale rows.
+        if data.readers then return done { rows = {}, sessions = 0, recaps = "" } end
+        return done(nil, "No Rex sessions on this host")
+      end
       if not id then return done(nil, "no Rex session ID") end
       command = { "rex", "-S", machine.name, "--timeout", "24s", "do", "-s", id, "-e", BRIDGE }
     end
