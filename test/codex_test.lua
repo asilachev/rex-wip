@@ -57,8 +57,10 @@ end
 
 local SCRIPT = ' sh -c "$(cat wip/common.sh wip/codex.sh)" sh '
 local function sh(pid, title, seen, look, file)
-  local arg = table.concat({ pid, seen or "", look or "1", file or "", "", "", "", title }, "\t")
-  return run("CODEX_HOME=" .. quote(home) .. SCRIPT .. quote(arg))
+  local row = { app = "codex", pid = pid, title = title }
+  local cached = { size = seen, file = file, mark = look == "0" and gather.mark(row) }
+  local args = gather.reader_args(codex, { row }, { [tostring(pid)] = cached })
+  return run("CODEX_HOME=" .. quote(home) .. SCRIPT .. quote(args[1]))
 end
 local function get(out, kind) return out:match("\t" .. kind .. "\t([^\n]*)\n") end
 local function matched(...)
@@ -74,6 +76,25 @@ start(3, 'Say \\"hi\\" to everyone who opens the page for the first time', "/wor
 start(4, "Fix the login", "/work/api")
 same("two in one folder are told apart by name", matched(NONE, "Add paging | web-app"), 1)
 same("the same name in two folders, by folder", matched(NONE, "Fix the login | api"), 4)
+same("the project can come first", matched(NONE, "api | Fix the login"), 4)
+same("branch between items and progress last", matched(NONE, "Fix the login | main | api | Tasks 2/5"), 4)
+same("progress after the name", matched(NONE, "⠋ api | Fix the login | Tasks 2/5"), 4)
+same("when the count changes", matched(NONE, "[ ! ] Action Required | api | Fix the login | Tasks 3/5"), 4)
+same("activity between items", matched(NONE, "api ⠋ Fix the login"), 4)
+same("trailing activity", matched(NONE, "api | Fix the login ⠦"), 4)
+same("a different visible project is also a candidate", matched(NONE, "api | Fix the login | web-app"), nil)
+start(10, "api", "/work/shop")
+start(11, "shop", "/work/api")
+same("both orders fit different threads", matched(NONE, "api | shop"), nil)
+start(12, "Plan | draft", "/work/tools")
+same("an embedded multi-part name", matched(NONE, "Ready | Plan | draft | tools | main"), 12)
+start(23, "tools | design", "/work/tools")
+same("a project inside the name is not separate evidence", matched(NONE, "tools | design | main"), nil)
+start(18, "Build | Tasks 2/5", "/work/api")
+same("a literal progress suffix", matched(NONE, "api | Build | Tasks 2/5"), 18)
+start(19, "Build", "/work/api")
+same("a name and a progress label can look identical", matched(NONE, "api | Build | Tasks 2/5"), nil)
+same("a distinct count resolves the ambiguity", matched(NONE, "api | Build | Tasks 3/5"), 19)
 same("a cut name in a folder of the project", matched(NONE, 'Say "hi" to everyone who o... | web-app'), 3)
 same("a cut folder", matched(NONE, "Fix the login | ap..."), 4)
 same("another folder doesn't match", matched(NONE, "Add paging | api"), nil)

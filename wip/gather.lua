@@ -258,10 +258,12 @@ function gather.reader_of(row, readers)
   end
 end
 
--- An agent's title without what Codex puts in front while it works or waits: "⠙ " and "[ ! ]
--- Action Required | ". The rest names its session.
+-- Codex puts spaces instead of " | " on either side of its activity spinner.
 local function title_of(row)
-  return (row.title:gsub("^\226[\160-\163][\128-\191] ", ""):gsub("^%[ . %] Action Required | ", ""))
+  local spinner = "\226[\160-\163][\128-\191]"
+  local title = row.title:gsub("^" .. spinner .. " ", ""):gsub("^%[ . %] Action Required | ", "")
+  if row.app ~= "codex" then return title end
+  return (title:gsub(" " .. spinner .. " ", " | "):gsub(" " .. spinner .. "$", ""))
 end
 
 -- Changes whenever an agent may have moved to another session.
