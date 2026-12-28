@@ -201,7 +201,8 @@ rex.every(0.5, function()
   if now - shared.wanted < 5 then cpu.watch(now) end
   for _, machine in ipairs(MACHINES) do
     if
-      machine.command
+      machine.remote
+      and not demo
       and not machine.busy
       and is_due(now, machine.next, machine.asked or 0, config.AWAY_REMOTE_REFRESH)
     then
