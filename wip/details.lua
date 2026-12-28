@@ -83,7 +83,10 @@ local function detail_page(self, row, width, height, bare)
     say("There's no agent in this tab.", "faint", 2)
     return page
   end
-  if not bare then say(row.about ~= "" and row.about or row.title, "text", 5) end
+  if not bare then
+    local known = row.about ~= ""
+    say(known and row.about or "No summary for this one.", known and "text" or "faint", 5)
+  end
 
   for n = 1, bare and 0 or math.min(3, #row.background) do
     say("Running: " .. row.background[n], "faint", 1)

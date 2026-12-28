@@ -81,3 +81,23 @@ same(
   group_of({ updated = now - 3 * 86400 }, { question = "Shall I?", said_at = now }),
   "quiet"
 )
+
+-- Names and summaries (#32)
+local function named(title, tab, recorded, app)
+  group_of({ title = title, tab = tab and { name = tab, window_id = "w", panes = {} }, app = app }, recorded)
+  local row = config.shared.rows[1]
+  return agents.name_of(config.shared.rows, row) .. " / " .. row.about
+end
+same("no spinner in a name, and no title twice", named("⠴ Fix login | api", nil, nil, "codex"), "Fix login | api / ")
+same(
+  "nor what Codex adds while it waits",
+  named("[ ! ] Action Required | Fix login | api", nil, nil, "codex"),
+  "Fix login | api / "
+)
+same(
+  "the title says more than a tab's name",
+  named("⠴ Fix login | api", "codex", nil, "codex"),
+  "codex / Fix login | api"
+)
+same("but not when they're the same", named("Fix login", "Fix login"), "Fix login / ")
+same("your prompt is a summary", named("⠴ Fix login | api", nil, { prompt = "Fix it" }, "codex"), "Fix login | api / Fix it")

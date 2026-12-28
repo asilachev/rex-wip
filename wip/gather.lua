@@ -259,15 +259,32 @@ function gather.reader_of(row, readers)
 end
 
 -- Codex puts spaces instead of " | " on either side of its activity spinner.
-local function title_of(row)
+function gather.title_of(row)
   local spinner = "\226[\160-\163][\128-\191]"
   local title = row.title:gsub("^" .. spinner .. " ", ""):gsub("^%[ . %] Action Required | ", "")
   if row.app ~= "codex" then return title end
   return (title:gsub(" " .. spinner .. " ", " | "):gsub(" " .. spinner .. "$", ""))
 end
 
+-- Whether this script runs on another machine than the Rex server it asks, as with "rex -S HOST
+-- do -". What it would find in files and processes here isn't about that server's agents.
+local ELSEWHERE = [[
+says=$(ps -o args= -p "$1" 2>/dev/null)
+case $says in
+  *[Rr]ex*) ;;
+  "") [ -z "$(ps -o args= -p $$ 2>/dev/null)" ] || echo elsewhere ;; # without a ps, nobody knows
+  *) echo elsewhere ;;
+esac
+]]
+function gather.elsewhere()
+  local status = rex.call("server.status", {})
+  if not status or not status.pid then return false end
+  local r = rex.exec({ "/bin/sh", "-c", ELSEWHERE, "sh", ("%d"):format(status.pid) }, { timeout = 5 })
+  return r ~= nil and r.ok and r.stdout:find("elsewhere", 1, true) ~= nil
+end
+
 -- Changes whenever an agent may have moved to another session.
-function gather.mark(row) return title_of(row) .. "\t" .. tostring(row.updated_at) end
+function gather.mark(row) return gather.title_of(row) .. "\t" .. tostring(row.updated_at) end
 
 -- The arguments for a reader's script, from what's known of each process: { size, file, mark }.
 -- readers.lua says what they are.
@@ -280,7 +297,7 @@ function gather.reader_args(reader, rows, known)
       local cwd = tostring(row.cwd or "")
       if cwd:find("%c") then cwd = "" end
       args[#args + 1] = table.concat(
-        { row.pid, c.size or "", look, c.file or "", row.state or "", row.updated_at or "", cwd, title_of(row) },
+        { row.pid, c.size or "", look, c.file or "", row.state or "", row.updated_at or "", cwd, gather.title_of(row) },
         "\t"
       )
     end

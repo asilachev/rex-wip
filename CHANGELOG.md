@@ -10,6 +10,11 @@ experimental, versions stay below 1.0.
 - Codex agents keep their summary when the terminal's title puts the project first, or shows the
   progress of tasks (#26). Thanks to [novadev94](https://github.com/novadev94).
 - An update that changes only the shell scripts is used without restarting Rex (#23).
+- An agent's name no longer has the spinner of its terminal's title in it, and the title isn't
+  repeated as its summary (#32).
+- With a command in `remotes` that runs the script on this machine, such as `rex -S HOST do -`, the
+  dashboard says why summaries are missing, and never looks for them in this machine's files (#32).
+  The settings explain what to use, also over Tailscale.
 
 ## 0.2.0 · 2026-12-27
 

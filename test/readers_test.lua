@@ -365,7 +365,7 @@ same("nothing is typed into it", agents.can_type(row), false)
 row = row_after(PLACE .. "7\tfile\t/f\n")
 same("without a state it's quiet about it", row.state, nil)
 row = row_after(PLACE)
-same("no session, no old words", row.summary .. (row.prompt or ""), "◇ Ready (web-app)")
+same("no session, no old words", row.summary .. (row.prompt or ""), "")
 same(
   "its tab isn't closed from here",
   closing.refusal(config.shared.rows, row),

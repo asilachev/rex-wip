@@ -234,7 +234,7 @@ same("an answer in Codex settles the question", row.question, nil)
 row = row_after("Fix the login | api", FILE .. "7\tprompt\todd\n7\tsaid\todd\n7\tsaid\tunknown\n")
 same("odd events change nothing", row.summary, "Yes")
 row = row_after("api", "")
-same("no match, no old summary", row.summary .. (row.folder or ""), "api")
+same("no match, no old summary", row.summary .. (row.folder or ""), "")
 same(
   "Claude Code's script skips Codex",
   #agents.recap_args({ { pid = 7, app = "codex" }, { pid = 8, app = "claude-code" } }, {}),

@@ -179,6 +179,20 @@ local function rebuild()
   note_absence(all, now)
 end
 
+-- What Rex calls the tab: its name, or the terminal's title when it has none.
+-- Plus the pane when several agents share the tab.
+local function name_of(rows, row)
+  local name = row.tab and row.tab.name ~= "" and row.tab.name or row.shown or row.title
+  local agents, place = 0, nil
+  for _, other in ipairs(rows) do
+    if row.tab and other.tab and other.tab.window_id == row.tab.window_id then agents = agents + 1 end
+  end
+  for _, p in ipairs(agents > 1 and row.tab.panes or {}) do
+    if p.block_id == row.block_id then place = p.place end
+  end
+  return place and name .. ", " .. place or name
+end
+
 -- Works out what a machine's rows say, then rebuilds the list.
 local function publish(machine, rows, now)
   for _, row in ipairs(rows) do
@@ -186,6 +200,7 @@ local function publish(machine, rows, now)
     if row.updated_at then row.updated = rex.time.parse(row.updated_at) or 0 end
     local c = machine.claude[tostring(row.pid)] or {}
     -- What the terminal calls itself is what Rex shows for a tab without a name.
+    if not row.other then row.title = gather.title_of(row) end
     row.shown = row.shown or not row.other and row.title ~= "" and row.title or nil
     row.title = clean(c.name or row.title)
     if row.title == "" then row.title = row.app end
@@ -212,7 +227,8 @@ local function publish(machine, rows, now)
     row.summary, rest = first_sentence(row.about)
     if row.about == "" then row.about = row.prompt or "" end
     if row.summary == "" then row.summary = row.prompt or "" end
-    if row.summary == "" then row.summary = shorten(row.title) end
+    -- The title is better than nothing, but not under a name that says the same.
+    if row.summary == "" and name_of({}, row) ~= row.title then row.summary = shorten(row.title) end
     if row.about == "" then row.about = row.summary end
     local ask = c.ask or rest:match("[Ww]aiting %a+ you: *(.+)")
     row.ask = ask and shorten(ask:sub(1, 1):upper() .. ask:sub(2)) or nil
@@ -223,20 +239,6 @@ local function publish(machine, rows, now)
       row.session = nil
     end
   end
-end
-
--- What Rex calls the tab: its name, or the terminal's title when it has none.
--- Plus the pane when several agents share the tab.
-local function name_of(rows, row)
-  local name = row.tab and row.tab.name ~= "" and row.tab.name or row.shown or row.title
-  local agents, place = 0, nil
-  for _, other in ipairs(rows) do
-    if row.tab and other.tab and other.tab.window_id == row.tab.window_id then agents = agents + 1 end
-  end
-  for _, p in ipairs(agents > 1 and row.tab.panes or {}) do
-    if p.block_id == row.block_id then place = p.place end
-  end
-  return place and name .. ", " .. place or name
 end
 
 -- "tab 6, top pane", and the session when a machine has several.

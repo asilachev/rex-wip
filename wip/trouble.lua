@@ -36,7 +36,9 @@ local function look(machine, rows, blind, now)
     end
   end
   machine.trouble = nil
-  if lasts(machine, blind or false, now) then
+  if machine.elsewhere then
+    machine.trouble = ("No summaries from %s: its command runs here, not there. Use its SSH name"):format(machine.name)
+  elseif lasts(machine, blind or false, now) then
     machine.trouble = ("Rex on %s doesn't say what runs in its tabs, so agents may be missing. "):format(machine.name)
       .. (machine.remote and "It needs Rex 1.0 or later" or "The dashboard needs Rex Server 1.1")
   elseif lost > 0 then
