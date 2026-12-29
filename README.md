@@ -4,6 +4,10 @@ One dashboard for all the coding agents you have running in [Rex](https://www.su
 
 ![The dashboard: a list of agents sorted by what needs you, with one agent's details on the right](docs/images/list.png)
 
+Watch it work in under a minute, on YouTube:
+
+[![The demo video's cover: “Which agent needs you?” over the dashboard, with a play button](docs/images/demo.jpg)](https://youtu.be/i_DCsfceE9Q)
+
 It's a Rex block written in Lua, not a separate app. It covers the tabs on your machine and, over SSH, on any others you add.
 
 - **Sorted by what needs you.** Agents that asked something or want a permission come first, then the ones at work, then the rest.
