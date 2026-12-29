@@ -2,8 +2,9 @@
 
 The reference is the design file, `~/Graphics/rex-wip.pen`, on the owner's Mac. It holds the
 screens, their states, the named parts, the logo and the landing page. `README parts` and
-`README row` are exported by hand to `docs/images/parts.png` and `docs/images/parts-row.png`; every
-other image comes from `scripts/shots.sh`.
+`README row` are exported by hand to `docs/images/parts.png` and `docs/images/parts-row.png`,
+`docs/images/demo.jpg` is the demo video's cover (#45), and every other image comes from
+`scripts/shots.sh`.
 
 ## The parts
 
@@ -52,4 +53,7 @@ The owner's feedback, from 2026-12-26 on:
 - **GitHub's mark** goes before every button and menu link to GitHub.
 - **No line below the last row** of a table or list, such as the keys.
 - **An Oxford comma** in every list of three or more, on the landing page and in the README.
+- **The demo video is a link,** never a player (#45). On the landing page it's a white button on the
+  first screenshot, because its cover "seems to be blending" with the gradients around it (#48,
+  2026-12-29).
 - **The logo** follows the house wordmark, with a green square centred on the letters' height.
