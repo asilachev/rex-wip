@@ -113,7 +113,7 @@ local shared = config.shared
 local self = { rows = {}, all = {}, visible = 10 }
 local function press(...)
   for _, key in ipairs { ... } do
-    picker.press(self, { key = key, text = #key == 1 and key or nil })
+    picker.press(self, { key = key, text = #key == 1 and key or key == "space" and " " or nil })
   end
 end
 picker.open(self)
@@ -121,6 +121,7 @@ same("it starts at what's in use", self.picking.found[self.picking.at], picker.F
 local list, read = rex.fs.list, rex.fs.read
 rex.fs.list = function() error("draw cannot use the disk") end
 rex.fs.read = rex.fs.list
+same("the settings aren't counted as a theme", picker.count(self), #self.picking.found - 1 .. " themes")
 press("down", "down")
 style.use(picker.shown(self))
 same("drawing it reads no files", style.colors().work, "#66aaff")
@@ -132,12 +133,12 @@ press("enter")
 same("or kept", self.typing == "theme" and shared.theme == nil and shared.note:find("mistake", 1, true) ~= nil, true)
 press("g", "r", "u", "v", "l")
 same("typing finds", #self.picking.found, 0)
-press("backspace", "down")
+press("backspace", "b", "o", "x", "-", "l")
 same("among the names", picker.shown(self), "gruvbox-light")
 press("esc")
 same("esc keeps nothing", shared.theme == nil and picker.shown(self) == nil and self.typing == nil, true)
 picker.open(self)
-press("t", "o", "k", "y", "o", "enter")
+press("n", "i", "g", "h", "t", "space", "o", "k", "y", "enter")
 same("enter keeps", shared.theme, "tokyo-night")
 same("and closes", self.typing, nil)
 style.use(picker.shown(self))

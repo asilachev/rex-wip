@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 CHROME=${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}
 DOCS=$PWD/docs/images
 SITE=$PWD/site/images
-THEMES="tokyo-night gruvbox-dark catppuccin-mocha catppuccin-latte"
+THEMES="rose-pine kanagawa-wave dracula catppuccin-latte"
 work=$(mktemp -d)
 name=rex-wip-shots-$$
 trap 'docker rm -f "$name" >/dev/null 2>&1; rm -rf "$work"' EXIT
@@ -92,6 +92,16 @@ key up
 key x
 size 120 20
 shot close
+key esc
+key esc
+size 120 30
+key home
+type_in T
+sleep 0.3
+i=0
+while [ $i -lt 12 ]; do key down; i=$((i + 1)); done # everforest-dark
+shot picker
+key esc
 # Each theme starts the scene again.
 config=/root/.config/rex/init.lua
 cp "$config" /root/init.lua
@@ -111,6 +121,8 @@ page() {
   printf 'body{display:flex;flex-wrap:wrap;gap:16px}'
   printf 'main{box-sizing:border-box;width:%spx;height:%spx;padding:10px;overflow:hidden;' "$1" "$2"
   printf 'border-radius:12px;background:#2e3440;color:#d8dee9}'
+  # The terminal's own yellow, blue, green and red, for the sample of the theme "rex" in the picker.
+  printf ':root{--vt-palette-1:#bf616a;--vt-palette-2:#a3be8c;--vt-palette-3:#ebcb8b;--vt-palette-4:#81a1c1}'
   printf 'main *{font:inherit}main>div{font:13.5px/18px "JetBrainsMono Nerd Font Mono"!important;letter-spacing:-.1px}'
   printf 'main div div{display:inline-block!important;height:18px;vertical-align:top}</style>'
 }
@@ -130,7 +142,10 @@ render() {
   width=$(($2 * 8 + 20)) height=$(($3 * 18 + 20))
   {
     page "$width" "$height"
-    printf '<main>'
+    # A theme's own background goes around the grid too.
+    ground=
+    [ "$1" != picker ] || ground=$(grep -o 'background-color: rgb([^)]*)' "$work/$1.txt" | head -n 1)
+    printf '<main style="%s">' "$ground"
     cat "$work/$1.txt"
     printf '</main>'
   } >"$work/$1.html"
@@ -189,6 +204,7 @@ together render filter 168 26 "$DOCS"
 together render phone 46 40 "$DOCS"
 together render choice 120 30 "$DOCS"
 together render close 120 20 "$DOCS"
+together render picker 120 30 "$DOCS"
 together render_themes
 together render answer 168 37 "$SITE"
 together render next 86 22 "$SITE"

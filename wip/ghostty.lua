@@ -119,7 +119,24 @@ local function colors(palette)
   return out
 end
 
+-- The same from a line of wip/palettes.lua.
+local function from_line(line)
+  local palette, all = { own = {} }, {}
+  for name, value in line:gmatch("(%a+)=(%x+)") do
+    palette.own[name] = "#" .. value
+  end
+  for value in line:gsub("%a+=%x+", ""):gmatch("%x+") do
+    all[#all + 1] = "#" .. value
+  end
+  palette.background, palette.foreground = all[1], all[2]
+  for i = 1, 6 do
+    palette[i], palette[i + 8] = all[i + 2], all[i + 8]
+  end
+  return palette
+end
+
 return {
   parse = parse,
+  from_line = from_line,
   colors = colors,
 }

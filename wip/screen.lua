@@ -68,7 +68,7 @@ local function draw_header(self, screen)
   local picking = self.picking
   if self.filter or self.typing == "filter" or picking then
     local text = #self.rows .. " of " .. #self.all
-    if picking then text = #picking.found .. (#picking.found == 1 and " theme" or " themes") end
+    if picking then text = picker.count(self) end
     screen:print(right - #text, 1, look("faint")(text))
     local field = (picking or self.typing == "filter") and self.field
     screen:print(3, 1, look("you", "bold")("› "), look("bright")(field and "" or self.filter))
