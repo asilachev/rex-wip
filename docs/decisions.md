@@ -3,6 +3,21 @@
 The owner's decisions about this project, newest first. Decisions about how it looks are in
 [`docs/design.md`](design.md).
 
+## 2026-12-29 · 58 themes, your own, and one that follows Rex
+
+> can we support same amount of themes as btop? Can we gracefully support parent theme of Rex? Can we
+> make theme creation easy?
+
+- **From Ghostty's files, not btop's** (#55). btop's don't say which colour is red, yellow, green or
+  blue, and here those mean something. Rex imports Ghostty's too, so one file can colour both (#54).
+- **Only with a licence.** Each theme's own project has to allow it, and is credited in
+  `wip/palettes.lua`. Left out: Jellybeans, which states no licence, Oxocarbon, whose terminal colours
+  don't fit the states, and btop's themes of one colour.
+- **Readable before exact.** A colour too faint for its background is made stronger.
+- **A theme picked with `T` brings its own background,** in light and dark, because Rex's may be the
+  wrong one for it. It lasts until `theme` changes in the config. Nord stays the default.
+- **`rex` follows Rex's theme** (#56). A block can't read it, so it uses the terminal's 16 colours.
+
 ## 2026-12-29 · The demo video is on YouTube, and the page only links to it
 
 > Shall I add it to my personal YouTube and add to the landing?
