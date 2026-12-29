@@ -3,6 +3,15 @@
 The owner's decisions about this project, newest first. Decisions about how it looks are in
 [`docs/design.md`](design.md).
 
+## 2026-12-29 · The demo video is on YouTube, and the page only links to it
+
+> Shall I add it to my personal YouTube and add to the landing?
+
+The video is on the owner's channel, at https://youtu.be/i_DCsfceE9Q. The landing page and the README
+show its cover and link there (#45). A player would load Google's code for every visitor, and the
+page loads nothing from other hosts. The file stays out of the repo, because people install with
+`git clone`. The cover, like the video, shows made-up agents only.
+
 ## 2026-12-27 · What 0.2.0 adds
 
 > let's do it all
