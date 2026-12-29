@@ -1,24 +1,13 @@
 -- Turns the settings into the dashboard's colours. A theme is a file in wip/themes: one set of
--- colours, or { light = set, dark = set } to follow the app's appearance.
+-- colours, or { light = set, dark = set } to follow the app's appearance. Or it's a Ghostty
+-- file of yours in ~/.config/rex/wip-themes, which wins over one of ours with the same name.
+local color = require("wip.color")
+local ghostty = require("wip.ghostty")
+
+local mix = color.mix
 local DEFAULT = "nord"
 local NEEDED =
   { "bright", "text", "soft", "faint", "rule", "you", "work", "done", "bad", "link", "host", "card", "code" }
-
-local function rgb(color)
-  local r, g, b = tostring(color):match("^#(%x%x)(%x%x)(%x%x)$")
-  if r then return { tonumber(r, 16), tonumber(g, 16), tonumber(b, 16) } end
-end
-
--- The colour some part of the way from one to another. Nil unless both are "#rrggbb".
-local function mix(from, to, part)
-  local a, b = rgb(from), rgb(to)
-  if not a or not b then return nil end
-  local out = "#"
-  for i = 1, 3 do
-    out = out .. ("%02x"):format(math.floor(a[i] + (b[i] - a[i]) * part + 0.5))
-  end
-  return out
-end
 
 -- A theme's set with the colours it leaves out: backgrounds are tints of its own.
 local function filled(set)
@@ -34,16 +23,88 @@ local function filled(set)
   return out
 end
 
--- The set for "light" or "dark", or nil and what's wrong.
-local function load(name, side)
-  if type(name) ~= "string" or not name:find("^[%w_-]+$") then
+-- "Rose Pine Moon", "rose_pine_moon" and "rose-pine-moon" are the same theme.
+local function slug(name) return (name:lower():gsub("[^%w]+", "-"):gsub("^%-+", ""):gsub("%-+$", "")) end
+
+local function own_folder()
+  local config = os.getenv("XDG_CONFIG_HOME")
+  if not config or config == "" then config = rex.fs.home_dir() .. "/.config" end
+  return config .. "/rex/wip-themes"
+end
+
+-- Your own theme files by slug, each its colours or what's wrong with it. Rex lets nothing read the
+-- disk while it draws, so they're read when the dashboard loads and when the picker opens.
+local yours = {}
+local function read_yours()
+  local folder = own_folder()
+  local list = rex.fs.list and rex.fs.list(folder)
+  yours = {}
+  for _, file in ipairs(type(list) == "table" and list or {}) do
+    local id = slug((file.name:gsub("%.conf$", ""):gsub("%.theme$", "")))
+    if file.kind ~= "directory" and not file.name:find("^%.") and id ~= "" then
+      local palette, wrong = nil, "it can't be read"
+      local text = rex.fs.read(folder .. "/" .. file.name)
+      if text then palette, wrong = ghostty.parse(text) end
+      yours[id] = { colors = palette and ghostty.colors(palette), wrong = wrong }
+    end
+  end
+end
+
+-- A theme's set, or both of its sets, or nil and what's wrong.
+local function find(name, ours)
+  local id = slug(name)
+  local own = not ours and yours[id]
+  if own and own.colors then return own.colors end
+  if own then return nil, ('The theme "%s" has a mistake: %s'):format(name, own.wrong) end
+  local ok, theme = pcall(require, "wip.themes." .. id)
+  if ok then return theme end
+  if tostring(theme):find("not found", 1, true) then return nil, ('There\'s no theme "%s"'):format(name) end
+  return nil, ('The theme "%s" has an error: %s'):format(name, tostring(theme))
+end
+
+-- Every theme by name, for the picker. OURS is in the order of its folder.
+local OURS = {
+  "catppuccin-latte",
+  "catppuccin-mocha",
+  "gruvbox-dark",
+  "gruvbox-light",
+  "nord",
+  "terminal",
+  "tokyo-night",
+}
+-- Each is { name, group, colors }: yours, those that follow the app, dark and light. One with a
+-- mistake has problem in place of colors.
+local GROUPS = { "Yours", "Follows Rex", "Dark", "Light" }
+local function all()
+  local out, names = {}, {}
+  for _, name in ipairs(OURS) do
+    names[#names + 1] = not yours[name] and name or nil
+  end
+  for name in pairs(yours) do
+    names[#names + 1] = name
+  end
+  for _, name in ipairs(names) do
+    local theme, problem = find(name)
+    local group = 1
+    if not yours[name] then
+      group = (theme.dark or not theme.ground) and 2 or color.is_dark(theme.ground) and 3 or 4
+    end
+    out[#out + 1] = { name = name, group = GROUPS[group], order = group, colors = theme, problem = problem }
+  end
+  table.sort(out, function(a, b)
+    if a.order ~= b.order then return a.order < b.order end
+    return a.name < b.name
+  end)
+  return out
+end
+
+-- The set for "light" or "dark", or nil and what's wrong. With ours, your files don't count.
+local function load(name, side, ours)
+  if type(name) ~= "string" or name:find("/", 1, true) or not name:find("^%w") then
     return nil, ('"%s" isn\'t a theme\'s name'):format(tostring(name))
   end
-  local ok, theme = pcall(require, "wip.themes." .. name)
-  if not ok then
-    if tostring(theme):find("not found", 1, true) then return nil, ('There\'s no theme "%s"'):format(name) end
-    return nil, ('The theme "%s" has an error: %s'):format(name, tostring(theme))
-  end
+  local theme, wrong = find(name, ours)
+  if not theme then return nil, wrong end
   local set = type(theme) == "table" and (theme[side] or theme)
   if type(set) ~= "table" then return nil, ('The theme "%s" has no colours'):format(name) end
   set = filled(set)
@@ -78,7 +139,7 @@ local function resolve(settings)
     local set, wrong = load(name, side)
     if not set then
       problem = wrong .. ", so this is " .. DEFAULT .. "."
-      set = assert(load(DEFAULT, side))
+      set = assert(load(DEFAULT, side, true))
     end
     if not settings.theme_background then set.ground = nil end
     for key, color in pairs(own) do
@@ -103,9 +164,17 @@ local function resolve(settings)
   return colors, problem
 end
 
+read_yours()
+for _, name in ipairs(OURS) do -- also before anything is drawn
+  pcall(require, "wip.themes." .. name)
+end
+
 return {
   STEPS = STEPS,
-  mix = mix,
+  slug = slug,
+  read_yours = read_yours,
+  all = all,
+  OURS = OURS,
   load = load,
   resolve = resolve,
 }

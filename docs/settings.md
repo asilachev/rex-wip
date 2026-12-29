@@ -164,7 +164,38 @@ colors = { you = "#ff9e64", card = { light = "#e6e9ef", dark = "#1b1e26" } }
 
 A colour is `"#rrggbb"`, a name such as `"red"` or `"bright_red"`, a number from 0 to 255, or `{ light = …, dark = … }` with one of those for each appearance.
 
-**To add a theme,** copy [`wip/themes/gruvbox-dark.lua`](../wip/themes/gruvbox-dark.lua) in the same folder and change its 12 colours. The file's name is the theme's. The backgrounds of tags, code and the selected agent are mixed from them, unless the file sets `card`, `code`, `folder_card` or `host_card`. A file can also hold two sets, `light` and `dark`, as [`nord.lua`](../wip/themes/nord.lua) does. `scripts/check.sh` tells you when a text is too faint to read.
+### Picking one
+
+Press `T` in the dashboard. `up` and `down` show each theme on the dashboard itself, letters find one by name, `enter` keeps it and `esc` goes back to what you had.
+
+A theme you pick comes with its own background, in light and dark alike, and is remembered. To go back, pick **From your settings**. Changing `theme` in the Rex config also takes over again.
+
+### Making your own
+
+Put a file in `~/.config/rex/wip-themes/`. Its name is the theme's name, and updates of rex-wip leave it alone. Eight lines are enough:
+
+```ini
+background = #101418
+foreground = #dde3ea
+you = #ffcc66
+work = #66aaff
+done = #77dd88
+bad = #ff6677
+link = #66dddd
+host = #cc99ff
+```
+
+Press `T` to see it. After a change, close the picker and open it again.
+
+The rest is mixed from those, but a file can set any name from the table above except `ground`, which is `background` here. **Text stays readable:** a colour too faint for its background is made stronger, only as far as it takes.
+
+**A Ghostty theme works as it is.** Rex imports the same files, so one file can colour both:
+
+1. Get one, such as from [iTerm2 Color Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes/tree/master/ghostty), which has over a thousand.
+2. Import it in Rex, in Settings > Themes > Import Theme.
+3. Copy it to `~/.config/rex/wip-themes/` and pick it with `T`, or name it in the config: `theme = "Rose Pine Moon"`. `"rose-pine-moon"` is the same.
+
+Yellow becomes `you`, blue `work`, green `done`, red `bad`, cyan `link` and magenta `host`. Add a line such as `work = #9ccfd8` to the file to change one. A file with the name of a built-in theme wins over it.
 
 ## Notifications
 
@@ -233,11 +264,11 @@ require("wip.bindings"){ toggle = "ctrl+b>a", tab = "ctrl+b>shift+a" }
 
 ## What it remembers by itself
 
-The full or compact list (`c`) and the CPU rate (`-` and `+`) are kept as you left them, in `~/.local/state/rex-wip.json`.
+The full or compact list (`c`), the CPU rate (`-` and `+`) and the theme you picked (`T`) are kept as you left them, in `~/.local/state/rex-wip.json`.
 
 ## When something is wrong
 
 - **A name it doesn't know, or a value of the wrong kind,** is named in red in the footer. That setting is left out, and the rest work.
-- **A theme that doesn't exist** is named there too, and you get Nord.
+- **A theme that doesn't exist, or a file with a mistake,** is named there too, and you get Nord. `T` says which line is wrong.
 - **"Its command runs here, not there"?** Use its SSH name or a registered Rex host with `transport = "rex"`, as in [Other machines](#other-machines).
 - **Nothing changed?** Run `rex config reload`. If the dashboard doesn't open at all, `rex server logs` has the reason.

@@ -8,6 +8,9 @@ experimental, versions stay below 1.0.
 ### Added
 
 - The footer shows the version when there's room.
+- `T` picks a theme, and shows each one on the dashboard as you move (#54).
+- Your own themes: a few lines, or a Ghostty theme file as it is, in `~/.config/rex/wip-themes/`.
+  Colours too faint to read are made stronger (#54).
 
 ### Improvements
 

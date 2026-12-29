@@ -3,19 +3,7 @@ local support = require("test.support")
 local same = support.same
 local theme = require("wip.theme")
 
--- Contrast, as WCAG 2 defines it.
-local function light_of(color)
-  local sum = 0
-  for i, weight in ipairs { 0.2126, 0.7152, 0.0722 } do
-    local c = tonumber(color:sub(i * 2, i * 2 + 1), 16) / 255
-    sum = sum + weight * (c <= 0.03928 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4)
-  end
-  return sum
-end
-local function contrast(a, b)
-  a, b = light_of(a), light_of(b)
-  return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
-end
+local contrast = require("wip.color").contrast
 
 -- { text, background, least }: 4.5 for text, 3 for faint text, dots and graphs. The dividers
 -- ("rule") carry no meaning, so they aren't here.
@@ -49,6 +37,7 @@ for file in assert(io.popen("ls wip/themes/*.lua")):lines() do
   names[#names + 1] = file:match("([^/]+)%.lua$")
 end
 same("the themes are found", #names >= 7, true)
+same("the picker knows every file", table.concat(theme.OURS, " "), table.concat(names, " "))
 for _, name in ipairs(names) do
   for _, side in ipairs { "light", "dark" } do
     local set, wrong = theme.load(name, side)
