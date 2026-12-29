@@ -70,10 +70,11 @@ else
 fi
 ]]
 local r, err = rex.exec.session({ "/bin/sh", "-c", command }, { env = env, timeout = 22 })
-assert(r, err)
-assert(not r.timed_out, "Remote command timed out")
-assert(not r.truncated, "Remote response was truncated")
-assert(r.ok, r.output and r.output ~= "" and r.output or "Remote command failed")
+-- Level zero keeps the bridge's -e line number out of host diagnostics.
+if not r then error(err or "Remote command failed", 0) end
+if r.timed_out then error("Remote command timed out", 0) end
+if r.truncated then error("Remote response was truncated", 0) end
+if not r.ok then error(r.output and r.output ~= "" and r.output or "Remote command failed", 0) end
 print(r.output)
 ]=]
 
