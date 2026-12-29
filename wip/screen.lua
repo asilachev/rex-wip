@@ -9,10 +9,11 @@ local list = require("wip.list")
 local details = require("wip.details")
 local control = require("wip.control")
 local closing = require("wip.closing")
+local picker = require("wip.picker")
 
 local shared, MACHINES = config.shared, config.MACHINES
 local CHAR, fit, flow = text.CHAR, text.fit, text.flow
-local COLORS, look, dress = style.COLORS, style.look, style.dress
+local look, dress = style.look, style.dress
 local can_type, can_choose = agents.can_type, agents.can_choose
 local graph = cpu.graph
 local print_page = page.print_page
@@ -64,10 +65,12 @@ local function draw_header(self, screen)
     return
   end
   local right = width - 1
-  if self.filter or self.typing == "filter" then
+  local picking = self.picking
+  if self.filter or self.typing == "filter" or picking then
     local text = #self.rows .. " of " .. #self.all
+    if picking then text = #picking.found .. (#picking.found == 1 and " theme" or " themes") end
     screen:print(right - #text, 1, look("faint")(text))
-    local field = self.typing == "filter" and self.field
+    local field = (picking or self.typing == "filter") and self.field
     screen:print(3, 1, look("you", "bold")("› "), look("bright")(field and "" or self.filter))
     if field then
       local before = field.text:sub(1, field.at)
@@ -165,6 +168,15 @@ local function draw_footer(self, screen)
     if self.next_up then hint("tab", "skip") end
     hint("enter", "go to tab")
     return hint("esc", "stop choosing")
+  end
+  if self.typing == "theme" then
+    hint("enter", "keep")
+    hint("↑↓", "preview")
+    if self.field.text == "" then
+      screen:print(x, y, look("faint")(fit("type to find one", math.max(0, width - x - 18))))
+      x = x + 19
+    end
+    return hint("esc", "back")
   end
   if self.typing == "close" then return end -- draw_question has its own keys
   if self.typing == "filter" then
@@ -268,6 +280,35 @@ local function draw_list(self, screen, width, height)
   end
 end
 
+-- The themes to pick from, in the list's place.
+local function draw_themes(self, screen, width, height)
+  local page, picking = picker.list_page(self, width), self.picking
+  local place = page.places[picking.at]
+  self.visible = height
+  if place then
+    if place.y > picking.top + height then picking.top = place.y - height end
+    if place.y - 1 < picking.top then picking.top = math.max(0, place.y - (picking.at == 1 and 1 or 2)) end
+  end
+  picking.top = math.max(0, math.min(picking.top, page.height - height))
+  print_page(screen, page, 1, 3, picking.top, height)
+  for i, p in ipairs(page.places) do
+    local y = p.y - picking.top
+    if y >= 1 and y <= height then
+      -- A click previews, and a second one keeps.
+      self.zones[#self.zones + 1] = {
+        1,
+        y + 2,
+        width,
+        y + 2,
+        function()
+          if picking.at == i then return picker.keep(self) end
+          picking.at = i
+        end,
+      }
+    end
+  end
+end
+
 local function draw_detail(self, screen, x, width, height)
   local row = current(self)
   if not row then return end
@@ -346,7 +387,8 @@ end
 local function draw(self, screen)
   local width, height = screen.width, screen.height
   self.wide, self.narrow, self.zones = width >= 100, width < 60, {}
-  if COLORS.ground then -- otherwise the background is Rex's
+  style.use(picker.shown(self)) -- before anything is drawn, because dashboards can differ
+  if style.colors().ground then -- otherwise the background is Rex's
     for y = 1, height do
       screen:print(1, y, look("text")((" "):rep(width)))
     end
@@ -392,15 +434,21 @@ local function draw(self, screen)
     draw_footer(self, screen)
   end
   local body = math.max(1, height - 4)
-  if #self.rows == 0 then return screen:print(3, 3, look("faint")("No agent or tab matches.")) end
+  if #self.rows == 0 and not self.picking then return screen:print(3, 3, look("faint")("No agent or tab matches.")) end
   if self.wide then
     local list = math.min(100, math.floor(width * 0.48))
     self.width_of_list = list + 2
-    draw_list(self, screen, list, body)
+    if self.picking then
+      draw_themes(self, screen, list, body)
+    else
+      draw_list(self, screen, list, body)
+    end
     for y = 3, height - 2 do
       screen:print(list + 2, y, look("rule")("│"))
     end
     draw_detail(self, screen, list + 5, width - list - 6, body)
+  elseif self.picking then
+    draw_themes(self, screen, width, body)
   elseif reading then
     draw_detail(self, screen, self.narrow and 2 or 3, width - (self.narrow and 2 or 4), body)
   else

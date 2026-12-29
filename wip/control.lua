@@ -6,6 +6,7 @@ local cpu = require("wip.cpu")
 local editor = require("wip.editor")
 local prompt = require("wip.prompt")
 local closing = require("wip.closing")
+local picker = require("wip.picker")
 
 local shared, MACHINES = config.shared, config.MACHINES
 local clean, plain = text.clean, text.plain
@@ -71,7 +72,7 @@ local function stop_typing(self)
     shared.drafts[self.reply_id] = text ~= "" and text or nil
   end
   self.typing, self.field, self.replying, self.reply_id, self.next_up = nil, nil, nil, nil, nil
-  self.choosing, self.closing = nil, nil
+  self.choosing, self.closing, self.picking = nil, nil, nil
 end
 
 -- The agent you're choosing for, while it shows the prompt you started from. That
@@ -413,6 +414,8 @@ local KEYS = {
     shared.jump = self.going
   end,
   g = function() shared.look_again() end,
+  T = picker.open,
+  ["shift+t"] = picker.open,
   esc = escape,
   escape = escape,
 }
@@ -453,6 +456,11 @@ local function press(self, event)
     end
     self:redraw()
     return true
+  end
+  if self.typing == "theme" then
+    local known = picker.press(self, event)
+    if known then self:redraw() end
+    return known
   end
   if self.typing == "close" then
     if key == "y" then
@@ -503,8 +511,8 @@ local function press(self, event)
       if field.text ~= text then typed(self) end
       if not known then return false end
     end
-  elseif KEYS[key] or KEYS[event.text] then
-    (KEYS[key] or KEYS[event.text])(self)
+  elseif KEYS[event.text] or KEYS[key] then
+    (KEYS[event.text] or KEYS[key])(self)
   else
     return #key == 1 or key == "space"
   end

@@ -22,6 +22,7 @@ local control = require("wip.control")
 local editor = require("wip.editor")
 local screen = require("wip.screen")
 local style = require("wip.style")
+local picker = require("wip.picker")
 require("wip.scan")
 
 local shared = config.shared
@@ -64,6 +65,7 @@ Wip.on.paste = function(self, event)
   start_filter(self)
   editor.insert(self.field, (event.text:gsub("%c+", " ")))
   if self.typing == "filter" then typed(self) end
+  if self.typing == "theme" then picker.pasted(self) end
   self:redraw()
 end
 
@@ -71,6 +73,10 @@ Wip.on.mouse = function(self, event)
   self.touched = true
   if event.kind == "wheel" then
     local by = (event.dy or 0) * 3
+    if self.picking then
+      picker.move(self, by > 0 and 1 or -1)
+      return self:redraw()
+    end
     if self.reading and not self.wide or self.wide and event.x > math.floor(self.width_of_list or math.huge) then
       local row = current(self)
       if by > 0 and row and self.more == row.key and not self.typing then self.full = row.key end

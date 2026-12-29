@@ -128,6 +128,7 @@ Below 100 columns the list and the details take turns.
 | `1` to `9` | Goes to that tab, on the selected agent's machine |
 | `t` | Moves the pop-over into its own tab |
 | `-` `+` | Changes how often CPU use is read, from 1 to 60 seconds |
+| `T` | Picks a [theme](docs/settings.md#colours), shown on the dashboard as you move |
 | `g` | Refreshes |
 | `esc` | Clears the filter, then closes the pop-over |
 
@@ -153,7 +154,7 @@ rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
 | --- | --- | --- |
 | `remotes` | none | [Other machines](docs/settings.md#other-machines) to show |
 | `name` | `"This Mac"` | What this machine is called |
-| `theme` | `"nord"` | The [colours](docs/settings.md#colours): one of seven themes, or one for each appearance |
+| `theme` | `"nord"` | The [colours](docs/settings.md#colours): one of seven themes, or your own, or one for each appearance |
 | `theme_background` | `false` | `true` paints the theme's own background |
 | `colors` | none | Single colours that win over the theme's |
 | `notify` | `false` | `true` or `"all"` sends [notifications](docs/settings.md#notifications) |
