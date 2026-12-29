@@ -56,11 +56,11 @@ h1, .offer p:first-child { text-box: trim-start cap alphabetic; }
 .stage img { width: 100%; }
 /* The demo video's button, on the edge of the screenshot */
 .showcase { position: relative; padding-bottom: 16px; }
-.watch { position: absolute; bottom: -16px; left: 50%; display: flex; align-items: center; gap: 14px; width: max-content; height: 64px; padding: 0 28px; border-radius: 32px; background: #fff; box-shadow: 0 16px 48px #0b102699; color: var(--ink); font-size: 19px; font-weight: 600; text-decoration: none; transform: translateX(-50%); transition: background-color 140ms; }
+.watch { position: absolute; bottom: -8px; left: 50%; display: flex; align-items: center; gap: 10px; width: max-content; height: 48px; padding: 0 22px; border-radius: 24px; background: #fff; box-shadow: 0 12px 32px #0b102680; color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: none; transform: translateX(-50%); transition: background-color 140ms; }
 .watch:hover { background: #e6e9f5; }
-.watch:focus-visible { border-radius: 32px; }
-.watch svg { width: 17px; height: 20px; fill: currentColor; }
-.watch small { color: #5c667d; font-size: 16px; font-weight: 500; }
+.watch:focus-visible { border-radius: 24px; }
+.watch svg { width: 12px; height: 14px; fill: currentColor; }
+.watch small { color: #5c667d; font-size: 14px; font-weight: 500; }
 
 /* What the three groups mean */
 .groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; padding-block: 88px 96px; color: var(--soft); }
@@ -145,7 +145,7 @@ footer .wordmark i { background: var(--done); }
 @media (max-width: 1099px) {
   /* Under the screenshot, clear of the shortcuts in it. */
   .showcase { padding: 0; }
-  .watch { position: static; height: 56px; margin: 24px auto 0; font-size: 18px; transform: none; }
+  .watch { position: static; margin: 24px auto 0; transform: none; }
   .reply { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .split { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 96px; }
   .split > div { max-width: 620px; }
