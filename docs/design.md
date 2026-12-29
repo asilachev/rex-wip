@@ -20,7 +20,10 @@ Use these names in code, issues and docs. The README describes each one.
 
 ## Colours
 
-In every theme amber or yellow is you, blue is work, green is done and red is bad (#1).
+In every theme amber or yellow is you, blue is work, green is done and red is bad (#1). A few have no
+such colour of their own, and keep to their palette (#59): work is purple in Dracula, Vesper and
+Rosé Pine Dawn, and done is a second blue in the three Rosé Pines. You is yellow or orange in all of
+them, work never is, and the four look different: the tests check that.
 `test/theme_test.lua` asks for a contrast of 4.5:1 for text and 3:1 for faint text, dots and graphs.
 Nord's dark red and tags are a little below that, because the default keeps its look. The dividers
 aren't checked: they carry no meaning.

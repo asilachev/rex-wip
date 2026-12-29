@@ -52,6 +52,19 @@ local function apart(a, b)
   end
   return math.sqrt(sum)
 end
+-- Where a colour is on the wheel, from 0 to 360: red, yellow at 60, green, blue at 240.
+local function hue(color)
+  local c = {}
+  for i = 1, 3 do
+    c[i] = tonumber(color:sub(i * 2, i * 2 + 1), 16)
+  end
+  local most, least = math.max(c[1], c[2], c[3]), math.min(c[1], c[2], c[3])
+  for i = 1, 3 do
+    if c[i] == most then
+      return (((i - 1) * 2 + (c[i % 3 + 1] - c[(i + 1) % 3 + 1]) / math.max(1, most - least)) * 60) % 360
+    end
+  end
+end
 for _, name in ipairs(names) do
   for _, side in ipairs { "light", "dark" } do
     local set, wrong = theme.load(name, side)
@@ -63,6 +76,11 @@ for _, name in ipairs(names) do
         local far = apart(set[a], set[states[n]])
         same(("%s: %s and %s look different"):format(name, a, states[n]), far >= 35 or far, true)
       end
+    end
+    if name ~= "rex" then
+      local function warm(state) return hue(set[state]) >= 15 and hue(set[state]) <= 70 end
+      same(name .. ": you is yellow or orange", warm("you") or hue(set.you), true)
+      same(name .. ": work isn't", warm "work", false)
     end
     if name == "rex" then
       set.ground = side == "light" and "#ffffff" or "#000000"

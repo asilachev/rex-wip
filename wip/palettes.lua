@@ -1,7 +1,7 @@
 -- More themes, a line each: background, foreground, then red, green, yellow, blue, magenta and cyan,
 -- usual and bright. wip/ghostty.lua makes the dashboard's colours from them, and strengthens what's
--- too faint. A name of ours after them takes another colour of the same project, where two states
--- would look alike. The values are those of the Ghostty files in
+-- too faint. A name of ours after them takes another colour of the same project, where a state
+-- would look like another. The values are those of the Ghostty files in
 -- https://github.com/mbadolato/iTerm2-Color-Schemes (MIT, at 7694793), and each group names its own
 -- project and licence.
 -- luacheck: no max line length
@@ -50,10 +50,10 @@ return {
   ["melange-dark"] = "292522 ece1d7  bd8183 78997a e49b5d 7f91b2 b380b0 7b9695  d47766 85b695 ebc06d a3a9ce cf9bc2 89b3b6",
   ["melange-light"] = "f1f1f1 54433a  c77b8b 6e9b72 bc5c00 7892bd be79bb 739797  bf0021 3a684a a06d00 465aa4 904180 3d6568",
   -- Monokai, https://github.com/tanvirtin/monokai.nvim (MIT)
-  monokai = "272822 fdfff1  f92672 a6e22e e6db74 fd971f ae81ff 66d9ef  f92672 a6e22e e6db74 fd971f ae81ff 66d9ef",
+  monokai = "272822 fdfff1  f92672 a6e22e e6db74 fd971f ae81ff 66d9ef  f92672 a6e22e e6db74 fd971f ae81ff 66d9ef  work=66d9ef link=ae81ff",
   -- Night Owl, https://github.com/sdras/night-owl-vscode-theme (MIT)
   ["light-owl"] = "ffffff 403f53  d3423e 2aa298 daaa01 4876d6 403f53 08916a  f76e6e 49d0c5 dac26b 5ca7e4 697098 00c990",
-  ["night-owl"] = "011627 d6deeb  ef5350 22da6e addb67 82aaff c792ea 21c7a8  ef5350 22da6e ffeb95 82aaff c792ea 7fdbca",
+  ["night-owl"] = "011627 d6deeb  ef5350 22da6e addb67 82aaff c792ea 21c7a8  ef5350 22da6e ffeb95 82aaff c792ea 7fdbca  you=ffcb8b",
   -- Nightfox, https://github.com/EdenEast/nightfox.nvim (MIT)
   dayfox = "f6f2ee 3d2b5a  a5222f 396847 ac5402 2848a9 6e33ce 287980  b3434e 577f63 b86e28 4863b6 8452d5 488d93",
   duskfox = "232136 e0def4  eb6f92 a3be8c f6c177 569fba c4a7e7 9ccfd8  f083a2 b1d196 f9cb8c 65b1cd ccb1ed a6dae3",
