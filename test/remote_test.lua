@@ -56,6 +56,7 @@ local function on_host(argv, opts)
   end
   same("the script stays out of remote argv", table.concat(argv):find("fixture()", 1, true), nil)
   if shell then return run_shell(argv[3], opts.env) end
+  if not result then return nil, "host.lua:4: offline" end
   return result
 end
 local function cli(argv, opts)
@@ -136,9 +137,13 @@ same("no inferred folder from the title", row.folder, nil)
 
 sessions = { { session_id = "second" } }
 result.truncated = true
-same("even valid JSON is ignored after truncation", run(), nil)
+local response, problem = run()
+same("even valid JSON is ignored after truncation", response, nil)
+same("truncation omits the bridge location", problem, "Remote response was truncated")
 result.truncated, result.timed_out = nil, true
-same("a timed out operation fails", run(), nil)
+response, problem = run()
+same("a timed out operation fails", response, nil)
+same("timeout omits the bridge location", problem, "Remote command timed out")
 result = { ok = true, output = "partial" }
 same("a malformed answer fails", run(), nil)
 same("ambiguous results never trigger retries", calls, 4)
@@ -158,9 +163,14 @@ same("warnings leave the response intact for a large script", run() ~= nil, true
 machine.gather = ""
 shell = "echo partial; echo offline >&2; return 1"
 local _, failure = run()
-same("failure includes the host diagnostic", failure:find("offline", 1, true) ~= nil, true)
-same("failure excludes partial stdout", failure:find("partial", 1, true), nil)
+same("failure includes only the host diagnostic", failure, "warning offline")
 shell = nil
+result = { ok = false, output = "" }
+_, failure = run()
+same("a silent failure omits the bridge location", failure, "Remote command failed")
+result = nil
+_, failure = run()
+same("a session failure preserves the host location", failure, "host.lua:4: offline")
 local before = calls
 sessions = {}
 local actions = require("wip.actions")
