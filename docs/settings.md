@@ -120,14 +120,16 @@ name = "laptop"
 
 ## Colours
 
-![The dashboard in Tokyo Night, Gruvbox dark, Catppuccin Mocha and Catppuccin Latte](images/themes.png)
+![The dashboard in Rosé Pine, Kanagawa Wave, Dracula, and Catppuccin Latte](images/themes.png)
 
 | `theme` | For |
 | --- | --- |
 | `nord` | Dark and light: it follows the app's appearance |
-| `terminal` | Dark and light, with your terminal's own 16 colours, and greys for quieter text and backgrounds |
-| `catppuccin-mocha`, `tokyo-night`, `gruvbox-dark` | A dark background |
-| `catppuccin-latte`, `gruvbox-light` | A light background |
+| `rex` | Rex's own theme, whichever you use, in dark and light: see [below](#following-rexs-theme) |
+| A dark background | `adwaita-dark`, `ayu-dark`, `ayu-mirage`, `catppuccin-frappe`, `catppuccin-macchiato`, `catppuccin-mocha`, `cobalt2`, `dracula`, `duskfox`, `everforest-dark`, `everforest-dark-hard`, `flexoki-dark`, `github-dark`, `github-dimmed`, `gruvbox-dark`, `gruvbox-dark-hard`, `gruvbox-material-dark`, `horizon`, `iceberg-dark`, `kanagawa-dragon`, `kanagawa-wave`, `melange-dark`, `monokai`, `night-owl`, `nightfox`, `one-dark`, `poimandres`, `rose-pine`, `rose-pine-moon`, `snazzy`, `solarized-dark`, `synthwave`, `tokyo-moon`, `tokyo-night`, `tokyo-storm`, `tomorrow-night`, `vesper` |
+| A light background | `adwaita-light`, `ayu-light`, `catppuccin-latte`, `dayfox`, `everforest-light`, `flexoki-light`, `github-light`, `gruvbox-light`, `gruvbox-light-hard`, `gruvbox-material-light`, `iceberg-light`, `kanagawa-lotus`, `light-owl`, `melange-light`, `one-light`, `rose-pine-dawn`, `solarized-light`, `tokyo-day`, `tomorrow` |
+
+Capitals don't matter, and a space is as good as a dash: `"Rose Pine Moon"` is `rose-pine-moon`.
 
 One theme for both appearances, or one for each. A side you leave out is Nord:
 
@@ -164,7 +166,21 @@ colors = { you = "#ff9e64", card = { light = "#e6e9ef", dark = "#1b1e26" } }
 
 A colour is `"#rrggbb"`, a name such as `"red"` or `"bright_red"`, a number from 0 to 255, or `{ light = …, dark = … }` with one of those for each appearance.
 
+### Following Rex's theme
+
+```lua
+theme = "rex"
+```
+
+The dashboard uses the 16 colours of your Rex theme, on its background, and changes with it. (`"terminal"`, its earlier name, works too.)
+
+**If the greys look off,** turn on **Use extended theme palette** in Rex's Settings > Themes, for dark, light or both. Quieter text and the backgrounds of tags are greys that a theme doesn't list, and with this on Rex takes them from your theme too.
+
+**For an exact match,** give the dashboard the Ghostty file you imported into Rex, as in [Making your own](#making-your-own). Then it knows the colours and mixes the rest from them. A block can't read Rex's theme by itself.
+
 ### Picking one
+
+![The picker, with Everforest shown on the dashboard](images/picker.png)
 
 Press `T` in the dashboard. `up` and `down` show each theme on the dashboard itself, letters find one by name, `enter` keeps it and `esc` goes back to what you had.
 

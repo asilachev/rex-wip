@@ -1,8 +1,10 @@
 -- Turns the settings into the dashboard's colours. A theme is a file in wip/themes: one set of
--- colours, or { light = set, dark = set } to follow the app's appearance. Or it's a Ghostty
+-- colours, or { light = set, dark = set } to follow the app's appearance. Or a line in
+-- wip/palettes.lua. Or it's a Ghostty
 -- file of yours in ~/.config/rex/wip-themes, which wins over one of ours with the same name.
 local color = require("wip.color")
 local ghostty = require("wip.ghostty")
+local palettes = require("wip.palettes")
 
 local mix = color.mix
 local DEFAULT = "nord"
@@ -54,30 +56,35 @@ end
 local function find(name, ours)
   local id = slug(name)
   local own = not ours and yours[id]
+  if id == "terminal" and not own then id = "rex" end -- its name before 0.3.0
   if own and own.colors then return own.colors end
   if own then return nil, ('The theme "%s" has a mistake: %s'):format(name, own.wrong) end
+  if palettes[id] then return ghostty.colors(ghostty.from_line(palettes[id])) end
   local ok, theme = pcall(require, "wip.themes." .. id)
   if ok then return theme end
   if tostring(theme):find("not found", 1, true) then return nil, ('There\'s no theme "%s"'):format(name) end
   return nil, ('The theme "%s" has an error: %s'):format(name, tostring(theme))
 end
 
--- Every theme by name, for the picker. OURS is in the order of its folder.
+-- Every theme by name, for the picker. OURS are the files of wip/themes, and wip/palettes.lua has the rest.
 local OURS = {
   "catppuccin-latte",
   "catppuccin-mocha",
   "gruvbox-dark",
   "gruvbox-light",
   "nord",
-  "terminal",
+  "rex",
   "tokyo-night",
 }
--- Each is { name, group, colors }: yours, those that follow the app, dark and light. One with a
+-- Each is { name, group, colors }: yours, those with both sides, dark and light. One with a
 -- mistake has problem in place of colors.
-local GROUPS = { "Yours", "Follows Rex", "Dark", "Light" }
+local GROUPS = { "Yours", "Light and dark", "Dark", "Light" }
 local function all()
   local out, names = {}, {}
   for _, name in ipairs(OURS) do
+    names[#names + 1] = not yours[name] and name or nil
+  end
+  for name in pairs(palettes) do
     names[#names + 1] = not yours[name] and name or nil
   end
   for name in pairs(yours) do

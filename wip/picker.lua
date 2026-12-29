@@ -50,6 +50,12 @@ local function shown(self)
   return item.name
 end
 
+local function count(self)
+  local found = self.picking.found
+  local n = #found - (found[1] == FROM_SETTINGS and 1 or 0)
+  return n .. (n == 1 and " theme" or " themes")
+end
+
 local function move(self, by)
   local picking = self.picking
   picking.at = math.max(1, math.min(#picking.found, picking.at + by))
@@ -139,6 +145,7 @@ return {
   open = open,
   close = close,
   shown = shown,
+  count = count,
   move = move,
   keep = keep,
   press = press,

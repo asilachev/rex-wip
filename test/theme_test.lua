@@ -38,12 +38,33 @@ for file in assert(io.popen("ls wip/themes/*.lua")):lines() do
 end
 same("the themes are found", #names >= 7, true)
 same("the picker knows every file", table.concat(theme.OURS, " "), table.concat(names, " "))
+local palettes = {}
+for name, line in pairs(require("wip.palettes")) do
+  local values = line:gsub("%a+=%x+", "")
+  same(name .. " has 14 colours", select(2, values:gsub("%x%x%x%x%x%x", "")), 14)
+  names[#names + 1], palettes[name] = name, true
+end
+-- How far apart two colours are, from 0 to 441.
+local function apart(a, b)
+  local sum = 0
+  for i = 2, 6, 2 do
+    sum = sum + (tonumber(a:sub(i, i + 1), 16) - tonumber(b:sub(i, i + 1), 16)) ^ 2
+  end
+  return math.sqrt(sum)
+end
 for _, name in ipairs(names) do
   for _, side in ipairs { "light", "dark" } do
     local set, wrong = theme.load(name, side)
     same(name .. " loads", wrong, nil)
     set.cursor = set.cursor or set.text
-    if name == "terminal" then
+    local states = palettes[name] and { "you", "work", "done", "bad" } or {}
+    for i, a in ipairs(states) do
+      for n = i + 1, #states do
+        local far = apart(set[a], set[states[n]])
+        same(("%s: %s and %s look different"):format(name, a, states[n]), far >= 35 or far, true)
+      end
+    end
+    if name == "rex" then
       set.ground = side == "light" and "#ffffff" or "#000000"
       set.text, set.bright, set.cursor = nil, nil, nil
     end
@@ -53,7 +74,7 @@ for _, name in ipairs(names) do
       if a and b then
         local got, least = contrast(a, b), KEPT[what] or pair[3]
         same(what .. " has enough contrast", got >= least and "yes" or ("%.2f of %.1f"):format(got, least), "yes")
-      elseif name ~= "terminal" then
+      elseif name ~= "rex" then
         same(what .. " is a colour", false, true)
       end
     end
@@ -88,6 +109,8 @@ same("the default has a light version", colors.text.light, "#3b4252")
 same("nothing is wrong with it", problem, nil)
 same("the background stays Rex's", colors.ground, nil)
 same("unless the theme's is asked for", theme.resolve({ theme_background = true }).ground.dark, "#2e3440")
+same("Rex's has its colours", theme.resolve({ theme = "rex" }).you, "yellow")
+same("its earlier name still works", theme.resolve({ theme = "terminal" }).work, "blue")
 same("the terminal has none", theme.resolve({ theme = "terminal", theme_background = true }).ground, nil)
 
 colors = theme.resolve { theme = "gruvbox-dark" }

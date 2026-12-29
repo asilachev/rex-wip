@@ -1,6 +1,7 @@
--- The terminal's own colours, whatever they are. They can't be mixed, so the backgrounds are greys
--- of the 256-colour palette. So are the quieter texts: "bright_black" is unreadable in many palettes.
--- There's no ground: the background is always the terminal's.
+-- The colours of Rex's own theme, whatever they are (#56). A block can't read them, so they can't be
+-- mixed, and the backgrounds are greys of the 256-colour palette. Rex takes those from its theme too
+-- when "Use extended theme palette" is on. So are the quieter texts: "bright_black" is unreadable in many palettes.
+-- There's no ground: the background is always Rex's.
 local function with(greys)
   greys.text, greys.you, greys.work, greys.done = "default", "yellow", "blue", "green"
   greys.bad, greys.link, greys.host = "red", "cyan", "magenta"

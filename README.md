@@ -154,7 +154,7 @@ rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
 | --- | --- | --- |
 | `remotes` | none | [Other machines](docs/settings.md#other-machines) to show |
 | `name` | `"This Mac"` | What this machine is called |
-| `theme` | `"nord"` | The [colours](docs/settings.md#colours): one of seven themes, or your own, or one for each appearance |
+| `theme` | `"nord"` | The [colours](docs/settings.md#colours): one of 58 themes, or your own, or one for each appearance |
 | `theme_background` | `false` | `true` paints the theme's own background |
 | `colors` | none | Single colours that win over the theme's |
 | `notify` | `false` | `true` or `"all"` sends [notifications](docs/settings.md#notifications) |
@@ -165,7 +165,7 @@ rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
 
 **[`docs/settings.md`](docs/settings.md)** explains each one, with examples, what other machines need, every colour's name, how to add a theme, and what to do when something is wrong.
 
-![The dashboard in Tokyo Night, Gruvbox dark, Catppuccin Mocha, and Catppuccin Latte](docs/images/themes.png)
+![The dashboard in Rosé Pine, Kanagawa Wave, Dracula, and Catppuccin Latte](docs/images/themes.png)
 
 ## Which agents it knows
 
@@ -212,4 +212,4 @@ After a change, `rex config reload` updates the dashboards that are open.
 
 ## Licence
 
-[MIT](LICENSE), for everything but the fonts in `site/fonts`. This is an unofficial project, not made by the people behind Rex or Claude Code. The colours are from [Nord](https://www.nordtheme.com), [Catppuccin](https://github.com/catppuccin/palette), Tokyo Night ([VS Code](https://github.com/tokyo-night/tokyo-night-vscode-theme) and [Neovim](https://github.com/folke/tokyonight.nvim)), and [Gruvbox](https://github.com/morhetz/gruvbox), some of them darker or lighter so that text stays readable, and the graphs are drawn the way [btop](https://github.com/aristocratos/btop) draws them.
+[MIT](LICENSE), for everything but the fonts in `site/fonts`. This is an unofficial project, not made by the people behind Rex or Claude Code. The colours are from [Nord](https://www.nordtheme.com), [Catppuccin](https://github.com/catppuccin/palette), Tokyo Night ([VS Code](https://github.com/tokyo-night/tokyo-night-vscode-theme) and [Neovim](https://github.com/folke/tokyonight.nvim)), [Gruvbox](https://github.com/morhetz/gruvbox), and the projects named in [`wip/palettes.lua`](wip/palettes.lua), by way of [iTerm2 Color Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes), some of them darker or lighter so that text stays readable, and the graphs are drawn the way [btop](https://github.com/aristocratos/btop) draws them.

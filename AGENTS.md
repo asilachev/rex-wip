@@ -69,7 +69,7 @@ docker run --rm -v "$PWD":/r:ro -w /r debian:stable-slim sh -c \
 | --- | --- |
 | `wip.lua` | The block: its timers, mouse, paste and the `agents` method |
 | `wip/` | A module for each job. `config` has the settings and what the others share (a new setting needs its line in `KNOWN`, in `docs/settings.md` and in the README), `trouble` says what can't be read, `scan` reads the machines, `agents` sorts them, `asks` tells whether a sentence asks something of you, `control` and `actions` handle keys, `closing` says which tabs may be closed, `screen` draws with `list`, `details` and `page`, `notify` decides what to announce and `announce` sends it |
-| `wip/themes/` | A file of colours for each theme. `wip/theme.lua` picks one from the settings and mixes the backgrounds, `ghostty` makes one from a Ghostty file, `color` has the maths, and `picker` is the list `T` opens |
+| `wip/themes/`, `wip/palettes.lua` | A file of colours for each theme tuned by hand, and a line for each of the others. `wip/theme.lua` picks one from the settings and mixes the backgrounds, `ghostty` makes one from a Ghostty file, `color` has the maths, and `picker` is the list `T` opens |
 | `wip/readers.lua` | The agents besides Claude Code whose files can be read, and how to add one |
 | `wip/gather.lua`, `wip/prompt.lua`, `wip/tabs.lua`, `wip/*.sh` | What runs on each machine. `collect.sh` reads Claude Code's files, `cpu.sh` the load, and `codex.sh`, `pi.sh`, `crush.sh`, `opencode.sh` and `gemini.sh` those agents' files, with `common.sh` in front |
 | `init.example.lua` | The setup code, the same as in the README and on the landing page |

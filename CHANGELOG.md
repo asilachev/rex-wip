@@ -11,6 +11,9 @@ experimental, versions stay below 1.0.
 - `T` picks a theme, and shows each one on the dashboard as you move (#54).
 - Your own themes: a few lines, or a Ghostty theme file as it is, in `~/.config/rex/wip-themes/`.
   Colours too faint to read are made stronger (#54).
+- 51 more themes, 58 in all: Dracula, Everforest, Kanagawa, One, Rosé Pine, Solarized and others (#55).
+- `theme = "rex"` follows Rex's own theme. It's `terminal` under a clearer name, and the docs say how
+  to match it exactly (#56).
 
 ### Improvements
 
