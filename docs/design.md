@@ -55,5 +55,5 @@ The owner's feedback, from 2026-12-26 on:
 - **An Oxford comma** in every list of three or more, on the landing page and in the README.
 - **The demo video is a link,** never a player (#45). On the landing page it's a white button on the
   first screenshot, because its cover "seems to be blending" with the gradients around it (#48,
-  2026-12-29).
+  2026-12-29). It's no bigger than the other buttons (#50).
 - **The logo** follows the house wordmark, with a green square centred on the letters' height.
