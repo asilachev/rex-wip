@@ -88,7 +88,7 @@ end
 
 -- Runs Lua on another machine. done gets what it printed, as a table, or nil and
 -- what went wrong. It has a timer of its own, so nothing else waits for it.
-local function run_on(machine, data, code, done)
+local function run_on(machine, data, code, done, empty_scan)
   rex.after(0, function()
     machine.gather = machine.gather or read_file("gather.lua")
     machine.prompt = machine.prompt or read_file("prompt.lua")
@@ -110,9 +110,8 @@ local function run_on(machine, data, code, done)
       if not session then return done(nil, err) end
       local id = session:match("^%s*(%S+)%s*$")
       if id == "empty" then
-        -- Only scans carry readers. Publish an empty snapshot to clear stale rows.
-        if data.readers then return done { rows = {}, sessions = 0, recaps = "" } end
-        return done(nil, "No Rex sessions on this host")
+        -- No command ran. For actions the target is definitely gone.
+        return done(empty_scan or { result = "gone", err = "No Rex sessions on this host" })
       end
       if not id then return done(nil, "no Rex session ID") end
       command = { "rex", "-S", machine.name, "--timeout", "24s", "do", "-s", id, "-e", BRIDGE }

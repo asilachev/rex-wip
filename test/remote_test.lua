@@ -1,33 +1,61 @@
 -- Run the two Rex CLI scripts with a made-up host. Only the session command
 -- can see the reader output, so listing the host's tabs alone won't pass.
 local same = require("test.support").same
-local remote = require("wip.remote")
-local readers = require("wip.readers")
-local agents = require("wip.agents")
 local real = rex
+-- The timer and actions share caches and the dashboard's machine list.
+local saved = {}
+for name, module in pairs(package.loaded) do
+  if name:match("^wip%.") then
+    saved[name], package.loaded[name] = module, nil
+  end
+end
 local custom = { "wrapper", "demo" }
 local sessions = { { session_id = "first" } }
 local result = { ok = true, output = "scan" }
 local calls = 0
-local payload, shell
+local payload, shell, outer
+
+-- Feed the shell through a file so the fixture itself can exceed the argument
+-- limit. Descriptor 5 lets us compare exactly what the fake Rex read on stdin.
+local function run_shell(command, env)
+  local path = os.tmpname()
+  local file = assert(io.open(path, "w"))
+  for name, value in pairs(env) do
+    file:write("export ", name, "='", value:gsub("'", "'\\''"), "'\n")
+  end
+  file:write(
+    [[
+exec 5>&1
+rex() {
+  cat >&5
+  if env | grep -q '^WIP_SCRIPT_'; then echo leaked >&2; return 1; fi
+  echo warning >&2
+  ]],
+    shell,
+    "\n}\n(\n",
+    command,
+    "\n) && echo success\n"
+  )
+  file:close()
+  local pipe = assert(io.popen("/bin/sh '" .. path .. "'"))
+  local output = pipe:read("*a")
+  pipe:close()
+  os.remove(path)
+  same("the host reads the complete script byte for byte", output:sub(1, #payload) == payload, true)
+  output = output:sub(#payload + 1)
+  return { ok = output:find("success\n$") ~= nil, output = output:gsub("success\n$", ""):gsub("%s+$", "") }
+end
+
 local function on_host(argv, opts)
   calls = calls + 1
   same("the remote CLI reads stdin", argv[3]:find("rex do -", 1, true) ~= nil, true)
-  local parts = {}
-  for name, part in pairs(opts.env) do
+
+  for _, part in pairs(opts.env) do
     same("each environment entry fits", #part < 128 * 1024, true)
-    parts[tonumber(name:match("^WIP_SCRIPT_(%d+)$"))] = part
+    same("chunks start at a UTF-8 boundary", part:find("^[\128-\191]"), nil)
   end
-  same("the script reaches the session intact", table.concat(parts) == payload, true)
   same("the script stays out of remote argv", table.concat(argv):find("fixture()", 1, true), nil)
-  if shell then
-    -- Exercise the actual redirections with a stand-in for the host CLI.
-    local fake = "rex() { cat >/dev/null; echo warning >&2; " .. shell .. "; }\nWIP_SCRIPT_1=test\n"
-    local pipe = assert(io.popen(fake .. "(\n" .. argv[3] .. "\n) && echo success"))
-    local output = pipe:read("*a")
-    pipe:close()
-    return { ok = output:find("success\n$") ~= nil, output = output:gsub("success\n$", ""):gsub("%s+$", "") }
-  end
+  if shell then return run_shell(argv[3], opts.env) end
   return result
 end
 local function cli(argv, opts)
@@ -36,6 +64,10 @@ local function cli(argv, opts)
     payload = opts.stdin
     same("the current session", argv[#argv - 2], sessions[1].session_id)
     same("the script stays out of local argv", table.concat(argv):find("fixture()", 1, true), nil)
+    if outer then
+      calls = calls + 1
+      return outer
+    end
   end
   local chunk = assert((loadstring or load)("local rex, io, print = ...\n" .. argv[#argv]))
   local api = { call = function() return { sessions = sessions } end, exec = { session = on_host } }
@@ -65,7 +97,7 @@ rex = setmetatable({
     end,
   },
 }, { __index = real })
-local config = assert(loadfile("wip/config.lua"))()
+local config = require("wip.config")
 local machines = config.MACHINES
 same("invalid transports are skipped", #machines, 6)
 same("unknown and conflicting transports are reported", #config.WRONG, 2)
@@ -78,10 +110,14 @@ for i = 2, 4 do
 end
 same("custom command passes through", machines[5].command, custom)
 local machine = machines[6]
+config.MACHINES, config.WRONG = { machines[1], machine }, {}
+local remote = require("wip.remote")
+local readers = require("wip.readers")
+local agents = require("wip.agents")
 machine.gather, machine.prompt, machine.tabs = "", "", ""
-local function run(data)
+local function run()
   local answer, problem
-  remote.run_on(machine, data or {}, "fixture()", function(a, e)
+  remote.run_on(machine, {}, "fixture()", function(a, e)
     answer, problem = a, e
   end)
   return answer, problem
@@ -107,12 +143,19 @@ result = { ok = true, output = "partial" }
 same("a malformed answer fails", run(), nil)
 same("ambiguous results never trigger retries", calls, 4)
 
-result = { ok = true, output = "scan" }
-machine.gather = string.rep("x", 150000)
-same("a script larger than 128 KiB reaches the host", run() ~= nil, true)
-machine.gather = ""
+outer = { ok = true, stdout = "scan", truncated = true }
+same("a truncated CLI response fails even with valid JSON", run(), nil)
+outer.truncated, outer.timed_out = nil, true
+same("a timed out CLI response fails even with valid JSON", run(), nil)
+same("no retry after a CLI failure", calls, 6)
+outer = nil
+
 shell = "echo scan"
-same("a warning on stderr leaves the JSON intact", run() ~= nil, true)
+-- Put the first byte of a multibyte character at the end of the first 64 KiB.
+local prefix = "local gather = (function()\n"
+machine.gather = string.rep("x", 65535 - #prefix) .. "€" .. string.rep("y", 85000) .. "'$"
+same("warnings leave the response intact for a large script", run() ~= nil, true)
+machine.gather = ""
 shell = "echo partial; echo offline >&2; return 1"
 local _, failure = run()
 same("failure includes the host diagnostic", failure:find("offline", 1, true) ~= nil, true)
@@ -120,15 +163,49 @@ same("failure excludes partial stdout", failure:find("partial", 1, true), nil)
 shell = nil
 local before = calls
 sessions = {}
-local empty = assert(run { readers = {} })
-same("an empty host reports zero sessions", empty.sessions, 0)
-agents.read_recaps(machine, empty.rows, empty.recaps)
-agents.publish(machine, empty.rows, 2)
-same("an empty scan clears old agents", #machine.rows, 0)
-same("an empty scan clears old metadata", next(machine.claude), nil)
-local _, problem = run()
-same("actions still fail without a session", problem:find("No Rex sessions", 1, true) ~= nil, true)
+local actions = require("wip.actions")
+local shared = config.shared
+row.id, row.tab.window_id, row.updated, row.background = "demo", "tab", 1, {}
+actions.deliver(row, "draft")
+same("a missing target definitely received no reply", shared.note, "Not sent: Demo is no longer running.")
+same("an unsent reply stays a draft", shared.drafts[row.id], "draft")
+shared.note = nil
+actions.choose(row, {}, 1)
+same("a missing target definitely received no choice", shared.note, "Not sent: Demo is no longer running.")
+actions.close_tab(row, {})
+same("a missing tab is already closed", shared.note, "Demo was closed already.")
+same("the closed tab disappears", #machine.rows, 0)
+
+-- Drive the real timer with the local scan busy and local file access stubbed.
+local tick
+rex.every = function(_, f) tick = f end
+rex.exec = function(argv, opts)
+  if argv[1] == "rex" then return cli(argv, opts) end
+  return { ok = true, stdout = "" }
+end
+shared.busy, shared.wanted = true, rex.time.now()
+dofile("wip/scan.lua")
+machine.rows, machine.front = { row }, { demo = true }
 sessions = nil
-same("a missing list is not an empty scan", run { readers = {} }, nil)
+tick()
+same("a failed session lookup keeps the old agent", machine.rows[1], row)
+same("the old agent stays on the dashboard", shared.rows[1], row)
+same("a missing list reports a scan failure", machine.problem ~= nil, true)
+same("failed scans back off", machine.next, rex.time.now() + 30)
+sessions, machine.next = {}, 0
+tick()
+same("an empty host reports zero sessions", machine.sessions, 0)
+same("the next successful scan clears the error", machine.problem, nil)
+same("an empty scan clears old agents", #machine.rows, 0)
+same("the empty host disappears from the dashboard list", #shared.rows, 0)
+same("an empty scan clears old metadata", next(machine.claude), nil)
+same("an empty scan clears the foreground tabs", next(machine.front), nil)
+same("an empty host keeps its usual refresh interval", machine.next, rex.time.now() + config.REMOTE_REFRESH)
 same("no execution without a session", calls, before)
 rex = real
+for name in pairs(package.loaded) do
+  if name:match("^wip%.") then package.loaded[name] = nil end
+end
+for name, module in pairs(saved) do
+  package.loaded[name] = module
+end

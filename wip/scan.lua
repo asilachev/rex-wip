@@ -149,7 +149,7 @@ local function scan_remote(machine)
     end
     rebuild()
     announce.look()
-  end)
+  end, { rows = {}, sessions = 0, recaps = "" })
 end
 
 local next_scan, last_scan = 0, 0
