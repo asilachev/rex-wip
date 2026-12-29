@@ -1,4 +1,4 @@
--- Running Lua on another machine, over SSH.
+-- Running Lua on another machine.
 local config = require("wip.config")
 local text = require("wip.text")
 
@@ -31,9 +31,64 @@ local function literal(text)
     .. '"):gsub("..", function(h) return string.char(tonumber(h, 16)) end))'
 end
 
+-- A plain rex -S host do runs Lua here. Pick a current session for exec.session
+-- on every call. It only provides the host. The script still targets its own IDs.
+local SESSION = [[
+local list, err = rex.call("session.list", {})
+assert(list, err)
+local first = assert(list.sessions, "Missing Rex session list")[1]
+print(first and assert(first.session_id) or "empty")
+]]
+
+-- exec.session has no stdin. Linux limits each environment string individually,
+-- so split at UTF-8 boundaries. Only generated variable names go into shell code.
+local BRIDGE = [=[
+local script = io.read("*a")
+local env, names, values = {}, {}, {}
+local pos = 1
+while pos <= #script do
+  local next_pos = script:find("[^\128-\191]", pos + 65536) or #script + 1
+  local name = "WIP_SCRIPT_" .. (#names + 1)
+  env[name] = script:sub(pos, next_pos - 1)
+  names[#names + 1] = name
+  values[#values + 1] = '"$' .. name .. '"'
+  pos = next_pos
+end
+
+-- The session terminal combines stdout and stderr. Keep warnings out of the
+-- JSON and return only the diagnostic on failure, never partial agent output.
+local command = ("set -u\nset -- %s\nunset %s\n"):format(table.concat(values, " "), table.concat(names, " ")) .. [[
+err=$(mktemp) || exit 1
+# Unlink before running Rex so even a killed command leaves no diagnostic file.
+exec 3<"$err" 4>"$err"
+rm -f "$err" || exit 1
+if out=$(printf %s "$@" | rex do - 2>&4); then
+  printf '%s\n' "$out"
+else
+  head -c 1024 <&3
+  exit 1
+fi
+]]
+local r, err = rex.exec.session({ "/bin/sh", "-c", command }, { env = env, timeout = 22 })
+assert(r, err)
+assert(not r.timed_out, "Remote command timed out")
+assert(not r.truncated, "Remote response was truncated")
+assert(r.ok, r.output and r.output ~= "" and r.output or "Remote command failed")
+print(r.output)
+]=]
+
+local function execute(argv, stdin, timeout)
+  local r, err = rex.exec(argv, { stdin = stdin, timeout = timeout })
+  if r and r.timed_out then return nil, "it took too long" end
+  if r and r.truncated then return nil, "response was truncated" end
+  if r and r.ok then return r.stdout end
+  local problem = clean(r and r.stderr)
+  return nil, problem ~= "" and problem or clean(err or "no answer")
+end
+
 -- Runs Lua on another machine. done gets what it printed, as a table, or nil and
 -- what went wrong. It has a timer of its own, so nothing else waits for it.
-local function run_on(machine, data, code, done)
+local function run_on(machine, data, code, done, empty_scan)
   rex.after(0, function()
     machine.gather = machine.gather or read_file("gather.lua")
     machine.prompt = machine.prompt or read_file("prompt.lua")
@@ -49,11 +104,22 @@ local function run_on(machine, data, code, done)
       .. literal(rex.json.encode(data))
       .. ")\n"
       .. code
-    local r, err = rex.exec(machine.command, { stdin = script, timeout = 25 })
-    local answer = r and r.ok and decode(r.stdout)
+    local command = machine.command
+    if machine.transport == "rex" then
+      local session, err = execute({ "rex", "-S", machine.name, "do", "-e", SESSION }, nil, 8)
+      if not session then return done(nil, err) end
+      local id = session:match("^%s*(%S+)%s*$")
+      if id == "empty" then
+        -- No command ran. For actions the target is definitely gone.
+        return done(empty_scan or { result = "gone", err = "No Rex sessions on this host" })
+      end
+      if not id then return done(nil, "no Rex session ID") end
+      command = { "rex", "-S", machine.name, "--timeout", "24s", "do", "-s", id, "-e", BRIDGE }
+    end
+    local output, err = execute(command, script, 25)
+    local answer = output and decode(output)
     if answer then return done(answer) end
-    local text = clean(r and r.stderr)
-    done(nil, r and r.timed_out and "it took too long" or text ~= "" and text or clean(err or "no answer"))
+    done(nil, err or "invalid response")
   end)
 end
 

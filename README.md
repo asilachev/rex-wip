@@ -8,7 +8,7 @@ Watch it work in under a minute, on YouTube:
 
 [![The demo video's cover: “Which agent needs you?” over the dashboard, with a play button](docs/images/demo.jpg)](https://youtu.be/i_DCsfceE9Q)
 
-It's a Rex block written in Lua, not a separate app. It covers the tabs on your machine and, over SSH, on any others you add.
+It's a Rex block written in Lua, not a separate app. It covers the tabs on your machine and on others you add over SSH or through registered Rex hosts.
 
 - **Sorted by what needs you.** Agents that asked something or want a permission come first, then the ones at work, then the rest.
 - **A summary of every agent,** taken from Claude Code's own recaps, or from what you asked the others for, so you don't have to open a tab to remember what it was for.
@@ -140,7 +140,10 @@ All of them are optional and go next to `dir` in `~/.config/rex/init.lua`, then 
 ```lua
 rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
   dir = dir,
-  remotes = { "my-server" }, -- other machines, by SSH name
+  remotes = {
+    "my-server", -- SSH by default
+    { name = "build-box", transport = "rex" }, -- registered Rex host
+  },
   theme = { light = "gruvbox-light", dark = "tokyo-night" },
   notify = true, -- tell me when an agent starts to need me
 } }
@@ -194,7 +197,7 @@ rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
 
 ## Development
 
-`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `tabs.lua`, `collect.sh`, `cpu.sh`, `common.sh`, and the script of each agent in `readers.lua` are also what runs on your other machines, sent over SSH each time. `readers.lua` says how to add an agent.
+`wip.lua` is the block, and `wip/` has a module for each job. `gather.lua`, `prompt.lua`, `tabs.lua`, `collect.sh`, `cpu.sh`, `common.sh`, and the script of each agent in `readers.lua` are also what runs on your other machines, sent over SSH or Rex each time. `readers.lua` says how to add an agent.
 
 ```sh
 scripts/check.sh   # lint and tests, the same as CI

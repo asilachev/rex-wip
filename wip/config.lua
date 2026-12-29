@@ -65,8 +65,7 @@ function M.shared.say(text, bad)
   shared.note, shared.note_bad, shared.note_until = text, bad, rex.time.now() + (bad and 15 or 5)
 end
 
--- This machine, then the others in settings.remotes: an SSH host each, or
--- { name = "...", command = { ... } } with a command that runs a Lua script from stdin.
+-- This machine, then the others in settings.remotes.
 local function machine(fields)
   fields.rows, fields.claude, fields.front = {}, {}, {}
   return fields
@@ -76,18 +75,26 @@ M.MACHINES = { machine { name = M.settings.name or "This Mac" } }
 if M.demo then
   M.MACHINES[2] = machine { name = "build-box", remote = true, seen_at = 0 }
 else
-  for _, remote in ipairs(M.settings.remotes or {}) do
-    if type(remote) == "string" then
-      remote = {
-        name = remote,
-        command = { "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", remote, "rex do -" },
-      }
-    end
-    if type(remote) == "table" and type(remote.name) == "string" and type(remote.command) == "table" then
-      M.MACHINES[#M.MACHINES + 1] = machine { name = remote.name, command = remote.command, remote = true, next = 0 }
+  for i, remote in ipairs(M.settings.remotes or {}) do
+    if type(remote) == "string" then remote = { name = remote } end
+    local problem
+    if type(remote) ~= "table" or type(remote.name) ~= "string" or not remote.name:find("%S") then
+      problem = "expected a host name or a table with a name"
+    elseif remote.command ~= nil and remote.transport ~= nil then
+      problem = "use either command or transport"
+    elseif remote.command ~= nil and type(remote.command) ~= "table" then
+      problem = "command should be a table"
+    elseif remote.transport ~= nil and remote.transport ~= "ssh" and remote.transport ~= "rex" then
+      problem = 'transport should be "ssh" or "rex"'
     else
-      M.WRONG[#M.WRONG + 1] = "In the Rex config, each of the remotes should be an SSH name"
+      local name, command = remote.name, remote.command
+      if not command and remote.transport ~= "rex" then
+        command = { "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", name, "rex do -" }
+      end
+      M.MACHINES[#M.MACHINES + 1] =
+        machine { name = name, command = command, transport = remote.transport, remote = true, next = 0 }
     end
+    if problem then M.WRONG[#M.WRONG + 1] = ("In the Rex config, remotes[%d]: %s"):format(i, problem) end
   end
 end
 

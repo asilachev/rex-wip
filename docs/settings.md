@@ -83,19 +83,19 @@ end
 ## Other machines
 
 ```lua
-remotes = { "my-server", "build-box" }
+remotes = {
+  "my-server",
+  { name = "build-box", transport = "rex" },
+}
 ```
 
-Each is a name you can use with `ssh`. A user, port or key goes in `~/.ssh/config`, not here.
+**SSH is the default.** `"my-server"`, `{ name = "my-server" }` and `{ name = "my-server", transport = "ssh" }` all use SSH. Put the user, port or key in `~/.ssh/config`. Check that `ssh my-server rex version` prints Rex 1.0 or later without asking for a password.
 
-Each machine needs:
+**For a registered Rex host**, use its label from `rex hosts` and set `transport = "rex"`. The dashboard needs `rex` on its PATH, and the host needs a version of Rex that supports `rex.exec.session` with `env`. The dashboard uses an existing session to read all sessions on that machine. When the last session closes, the next scan clears the host’s rows. The dashboard never creates a session.
 
-- **SSH without a password.** `ssh my-server true` should work without asking anything.
-- **Rex 1.0 or later,** found by a command run over SSH. `ssh my-server rex version` should print a version.
+There's nothing else to install there. If a machine can't be reached, the dashboard keeps what it last knew and tries reading again after 30 seconds. It never retries a reply, choice or close automatically.
 
-There's nothing else to install there. If a machine can't be reached, the dashboard says so, keeps what it last knew and tries again after 30 seconds.
-
-To show another name, or connect in another way, give a table. The command gets a Lua script on its standard input and has to pass it to `rex do -` on that machine:
+To show another name, or connect in another way, use a custom `command`. Leave out `transport` when you do. The command gets a Lua script on its standard input and has to pass it to `rex do -` on that machine:
 
 ```lua
 remotes = {
@@ -110,7 +110,7 @@ remotes = {
 remotes = { "my-server.my-tailnet.ts.net" }
 ```
 
-**Not `rex -S my-server do -`.** It lists that server's tabs, but runs the script on this machine, where the agents' files aren't. You'd get no folders, summaries or messages, and the footer says so.
+Avoid `rex -S my-server do -` as a custom command. It lists that server's tabs, but runs the script on this machine, where the agents' files aren't. You'd get no folders, summaries or messages, and the footer says so.
 
 `name` is what this machine is called next to the others:
 
@@ -206,7 +206,7 @@ refresh_seconds = 5
 remote_refresh_seconds = 30
 ```
 
-These are for while a dashboard is open. With none open, nothing is read, unless notifications are on. A longer `remote_refresh_seconds` means fewer SSH connections: each reading makes one.
+These are for while a dashboard is open. With none open, nothing is read, unless notifications are on. A longer `remote_refresh_seconds` means fewer connections to other machines.
 
 The CPU graphs have their own rate, which `-` and `+` change in the dashboard.
 
@@ -239,5 +239,5 @@ The full or compact list (`c`) and the CPU rate (`-` and `+`) are kept as you le
 
 - **A name it doesn't know, or a value of the wrong kind,** is named in red in the footer. That setting is left out, and the rest work.
 - **A theme that doesn't exist** is named there too, and you get Nord.
-- **"Its command runs here, not there"?** Use the machine's SSH name, as in [Other machines](#other-machines).
+- **"Its command runs here, not there"?** Use its SSH name or a registered Rex host with `transport = "rex"`, as in [Other machines](#other-machines).
 - **Nothing changed?** Run `rex config reload`. If the dashboard doesn't open at all, `rex server logs` has the reason.

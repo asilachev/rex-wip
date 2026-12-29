@@ -143,7 +143,7 @@ for _, r in ipairs(status and status.records or {}) do
       break
     end
     local to = { "-s", data.session_id, "-b", data.block_id }
-    local sent, err = rex.exec({ "rex", "send", to[1], to[2], to[3], to[4], "--", data.text }, { timeout = 8 })
+    local sent, err = rex.exec({ "rex", "send", to[1], to[2], to[3], to[4] }, { stdin = data.text, timeout = 8 })
     if sent and sent.ok then
       sent, err = rex.exec({ "rex", "send-key", to[1], to[2], to[3], to[4], "enter" }, { timeout = 8 })
     end

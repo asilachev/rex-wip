@@ -15,8 +15,9 @@ local function send(state, input_error, exec)
     did[#did + 1] = "paste " .. data.args.parts[1].paste .. ", " .. data.args.parts[2].key
     return { bytes_written = 1 }
   end
-  rex.exec = function(argv)
-    did[#did + 1] = argv[2] .. " " .. argv[#argv]
+  rex.exec = function(argv, opts)
+    same("reply stays out of send arguments", table.concat(argv):find("20, please", 1, true), nil)
+    did[#did + 1] = argv[2] .. " " .. (opts.stdin or argv[#argv])
     return exec or { ok = true }
   end
   rex.json.encode = function(value) return value end
@@ -35,5 +36,9 @@ same("Rex 1.1 pastes a reply and submits it", send("done"), "sent: paste 20, ple
 same("Rex 1.0 types it", send("done", UNKNOWN), "sent: send 20, please; send-key enter")
 same("a paste that may have arrived isn't typed too", send("done", "timed out"), "failed: ")
 same("nor one that Rex refused", send("done", "status=400 code=bad_request"), "failed: ")
-same("typing that fails isn't submitted", send("done", UNKNOWN, { ok = false, stderr = "no" }), "failed: send 20, please")
+same(
+  "typing that fails isn't submitted",
+  send("done", UNKNOWN, { ok = false, stderr = "no" }),
+  "failed: send 20, please"
+)
 same("an agent that waits for a choice gets nothing", send("blocked"), "blocked: ")

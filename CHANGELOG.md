@@ -9,6 +9,14 @@ experimental, versions stay below 1.0.
 
 - The footer shows the version when there's room.
 
+### Improvements
+
+- Add a registered Rex host to `remotes` with `{ name = "build-box", transport = "rex" }`.
+  The dashboard reads folders, prompts and messages on that host. SSH remains the default (#42).
+- When the last session on a Rex host closes, the dashboard clears its agents on the next scan.
+  If the host is unreachable, the dashboard keeps the last list and tries again (#42).
+- Replies sent through `rex send` on older hosts no longer appear in process arguments (#42).
+
 ## 0.2.1 · 2026-12-28
 
 ### Fixed
