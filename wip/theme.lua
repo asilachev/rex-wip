@@ -76,9 +76,9 @@ local OURS = {
   "rex",
   "tokyo-night",
 }
--- Each is { name, group, colors }: yours, those that follow the app, dark and light. One with a
+-- Each is { name, group, colors }: yours, those with both sides, dark and light. One with a
 -- mistake has problem in place of colors.
-local GROUPS = { "Yours", "Follows Rex", "Dark", "Light" }
+local GROUPS = { "Yours", "Light and dark", "Dark", "Light" }
 local function all()
   local out, names = {}, {}
   for _, name in ipairs(OURS) do

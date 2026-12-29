@@ -103,7 +103,7 @@ for _, item in ipairs(theme.all()) do
   groups[#groups + 1] = item.name .. (item.problem and "!" or "") .. ":" .. item.group
 end
 same("yours come first", table.concat(groups, " ", 1, 3), "broken!:Yours mine:Yours rose-pine-moon:Yours")
-same("then those that follow Rex", groups[4], "nord:Follows Rex")
+same("then those with both sides", groups[4], "nord:Light and dark")
 
 -- The picker
 local config = require("wip.config")
