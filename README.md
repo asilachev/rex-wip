@@ -182,7 +182,7 @@ rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
 `sqlite3` comes with macOS, and is a package on most Linux systems. It has to be on the machine where the agent runs.
 
 - **Nothing is guessed.** An agent that can't be matched to one session for certain shows its title and status only.
-- **Codex** is matched by its terminal's title, or by the files it has open. The project and thread name can appear anywhere among the other title items (#26). With two sessions of the same name in one folder, `/rename` in Codex tells them apart.
+- **Codex** is matched by its terminal's title, or by the files it has open. The project and thread name can appear anywhere among the other title items (#26). With two sessions of the same name in one folder, `/rename` in Codex tells them apart. After a revert, WIP reads the current transcript and the parts of earlier transcripts that Codex kept (#27). When several files exist, it needs `sqlite3` and the running Codex database to tell which one is current.
 - **Pi and Crush** are matched by the moment they start or finish their work, so one that you've just opened, resumed, or interrupted shows its session from your next prompt on.
 - **OpenCode** is matched by its title and folder. While it runs a tool it may as well be waiting for your permission, so it's shown as quiet.
 - **Gemini CLI** is matched when it's the only one in its folder, from your first prompt on. It writes a prompt down when it answers, so the summary can lag.
@@ -190,7 +190,7 @@ rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
 
 ## Your data
 
-- Which agents run, and whether they work, comes from Rex. Summaries, messages, and questions come from the agents' own files, which are only read: Claude Code's in `~/.claude`, Codex's in `~/.codex` (the names of its sessions in `session_index.jsonl`, and the running ones in `sessions/`), Pi's in `~/.pi/agent/sessions`, Crush's in the `crush.db` it has open, OpenCode's in `~/.local/share/opencode/opencode.db`, and Gemini CLI's in `~/.gemini/tmp`. Choices come from the screen of the agent's terminal. Other agents show their title and status message only.
+- Which agents run, and whether they work, comes from Rex. Summaries, messages, and questions come from the agents' own files, which are only read: Claude Code's in `~/.claude`, Codex's in `~/.codex` (the names of its sessions in `session_index.jsonl`, the current transcript in `state_5.sqlite`, and the messages in `sessions/`), Pi's in `~/.pi/agent/sessions`, Crush's in the `crush.db` it has open, OpenCode's in `~/.local/share/opencode/opencode.db`, and Gemini CLI's in `~/.gemini/tmp`. Choices come from the screen of the agent's terminal. Other agents show their title and status message only.
 - Only Claude Code writes recaps, so the summary of the others is your last prompt.
 - Nothing is sent anywhere, except between your machine and the ones you add.
 - What you've looked at is kept in `~/.local/state/rex-wip.json`: session IDs and times, your choice of list, and the CPU rate.
