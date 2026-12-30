@@ -182,7 +182,7 @@ rex.plugin{ name = "asilachev.wip", module = "wip", settings = {
 `sqlite3` comes with macOS, and is a package on most Linux systems. It has to be on the machine where the agent runs.
 
 - **Nothing is guessed.** An agent that can't be matched to one session for certain shows its title and status only.
-- **Codex** is matched by its terminal's title, or by the files it has open. The project and thread name can appear anywhere among the other title items (#26). With two sessions of the same name in one folder, `/rename` in Codex tells them apart. After a revert, WIP reads the current transcript and the parts of earlier transcripts that Codex kept (#27). When several files exist, it needs `sqlite3` and the running Codex database to tell which one is current.
+- **Codex** is matched by its terminal's title, or by the files it has open. The project and thread name can appear anywhere among the other title items (#26). With two sessions of the same name in one folder, `/rename` in Codex tells them apart. Each terminal can have its own `CODEX_HOME` (#28). After a revert, WIP reads the current transcript and the parts of earlier transcripts that Codex kept (#27). When several files exist, it needs `sqlite3` and the running Codex database to tell which one is current.
 - **Pi and Crush** are matched by the moment they start or finish their work, so one that you've just opened, resumed, or interrupted shows its session from your next prompt on.
 - **OpenCode** is matched by its title and folder. While it runs a tool it may as well be waiting for your permission, so it's shown as quiet.
 - **Gemini CLI** is matched when it's the only one in its folder, from your first prompt on. It writes a prompt down when it answers, so the summary can lag.
