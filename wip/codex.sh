@@ -1,7 +1,67 @@
 #!/bin/sh
 # Prints what Codex recorded about running sessions. common.sh goes in front of it.
 # shellcheck disable=SC2154,SC2034,SC2012 # fields sets them, and common.sh reads them
-root=${CODEX_HOME:-$HOME/.codex}
+# shellcheck disable=SC2030,SC2031 # home_of tries each root in a subshell on purpose
+
+# Each terminal can have a CODEX_HOME of its own (#28), so it's read from the agent's process. The
+# process Rex knows may only be a wrapper: the topmost Codex under it counts, since Codex gives what
+# it starts only a part of its environment.
+codex_process() {
+  top=$(printf '%s\n' "$list" | awk -v root="$pid" '
+    { up[$1] = $2; ids[NR] = $1
+      codex[$1] = $3 ~ /(^|\/)codex$/ || $3 ~ /(^|\/)(node|bun|[a-z]*sh)$/ && $4 ~ /(^|\/)codex(\.js)?$/ }
+    END { for (n = 1; n <= NR; n++) if (codex[ids[n]]) {
+      top = 0
+      for (p = ids[n]; p > 1; p = up[p]) {
+        if (codex[p]) top = p
+        if (p == root) { print top; exit }
+      }
+    } }')
+  echo "${top:-$pid}"
+}
+
+# The home in a process's environment, or nothing if the system doesn't show it. Only this one
+# variable is ever kept: the others can be secrets.
+home_in() {
+  if [ -d /proc/self/fd ]; then
+    [ -r "/proc/$1/environ" ] || return
+    all=$(tr '\n\0' ' \n' 2>/dev/null <"/proc/$1/environ")
+    [ -n "$all" ] || return
+    set -- "$(printf '%s\n' "$all" | sed -n 's/^CODEX_HOME=//p' | head -n 1)"
+  else
+    # ps puts the environment after the arguments, with spaces between.
+    args=$(ps -ww -o command= -p "$1" 2>/dev/null)
+    all=$(ps -Eww -o command= -p "$1" 2>/dev/null)
+    [ -n "${all#"$args"}" ] || return
+    set -- "$(printf '%s\n' "${all#"$args"}" | awk '
+      i = index($0, " CODEX_HOME=") {
+        value = substr($0, i + 12)
+        if (match(value, / [A-Za-z_][A-Za-z0-9_]*=/)) value = substr(value, 1, RSTART - 1)
+        print value; exit
+      }')"
+  fi
+  case $1 in
+    "") echo "$HOME/.codex" ;;
+    # One that can't be opened is still the agent's: nothing is found there, and no other is tried.
+    /*) (cd "$1" 2>/dev/null && pwd -P) || echo "$1" ;;
+    *) echo "/?/$1" ;; # it depends on the folder Codex started in
+  esac
+}
+
+holds() { [ -d "$1" ] && [ "$(cd "$1" && pwd -P)" = "$(cd "${2%/sessions/*}" 2>/dev/null && pwd -P)" ]; }
+
+# Where the agent keeps its sessions. If its process doesn't say, any home in use may be the one, and
+# only a session found in a single one of them is certain.
+home_of() {
+  mine=$(home_in "$(codex_process)")
+  if [ -n "$mine" ]; then echo "$mine"; return; fi
+  if one "$homes"; then echo "$homes"; return; fi
+  fit=$(printf '%s\n' "$homes" | while read -r root; do
+    if [ "$look" != 1 ] && [ -f "$known" ] && holds "$root" "$known"; then echo "$root"; break; fi
+    if [ -n "$(find_session)" ]; then echo "$root"; fi
+  done)
+  if one "$fit"; then echo "$fit"; fi
+}
 
 # The start of a session's first line, before the long instructions in it.
 head_of() { head -c 4000 "$1" 2>/dev/null | head -n 1; }
@@ -96,8 +156,17 @@ find_session() {
   if one "$told"; then echo "$told"; fi
 }
 
+processes
+homes=$({
+  echo "${CODEX_HOME:-$HOME/.codex}"
+  for arg; do pid=${arg%%"$tab"*}; home_in "$(codex_process)"; done
+} | while read -r home; do if [ -d "$home" ]; then (cd "$home" && pwd -P); fi; done | sort -u)
+
 for arg; do
   fields "$arg"
+  root=$(home_of)
+  [ -n "$root" ] || continue
+  holds "$root" "$known" || known=
   file=$known
   if [ "$look" = 1 ] || [ ! -f "$file" ]; then file=$(find_session); fi
   [ -f "$file" ] || continue

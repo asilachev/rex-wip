@@ -129,7 +129,7 @@ if run("command -v ps") ~= "" and run("[ -d /proc/self/fd ] || command -v lsof; 
     -- A script, since some systems' sleep won't run under another name.
     write(home .. "/" .. name, "#!/bin/sh\nwhile :; do sleep 1; done\n")
     run("chmod +x " .. quote(home .. "/" .. name))
-    local command = quote(home .. "/" .. name) .. " 60" .. files .. " & echo $$; wait"
+    local command = "CODEX_HOME=" .. quote(home) .. " " .. quote(home .. "/" .. name) .. " 60" .. files .. " & echo $$; wait"
     local pid = run(
       "sh -c "
         .. quote(command)
@@ -174,7 +174,67 @@ same("until it's whole", get(out, "prompt"), (line:gsub("\n", "")))
 same("and only what's new is read", get(out, "said"), nil)
 add(4, (('{"type":"response_item","payload":{"type":"other","text":"%s"}}\n'):format(("y"):rep(999))):rep(2100))
 same("a prompt far back in a long session", get(sh(NONE, "Fix the login | api"), "prompt"), (line:gsub("\n", "")))
-run("rm -rf " .. quote(home))
+
+-- Two terminals with a CODEX_HOME each, and a session with the same title in both (#28).
+local first = home
+local lua = run("command -v " .. quote(arg[-1] or "lua")):gsub("%s+$", "")
+local function open_codex(where, wrapped)
+  local command = "env " .. (where and "CODEX_HOME=" .. quote(where) or "-u CODEX_HOME") .. " HOME=" .. quote(first)
+  -- Lua under Codex's name: a Mac hides the environment of its own programs, such as sh.
+  command = command .. " " .. quote(first .. "/bin/codex") .. " -e 'os.execute(\"sleep 20\")'"
+  if wrapped then command = "sh -c " .. quote(command .. "; :") end
+  return tonumber(run(command .. " >/dev/null 2>&1 & echo $!"))
+end
+if run("command -v ps") ~= "" and lua ~= "" then
+  run("mkdir -p " .. quote(first .. "/bin") .. " && ln -s " .. quote(lua) .. " " .. quote(first .. "/bin/codex"))
+  local TITLE = "Twin | api"
+  local function a_home(name, n, prompt)
+    home = first .. "/" .. name
+    day = home .. "/sessions/2026/01/02"
+    run("mkdir -p " .. quote(day))
+    start(n, "Twin", "/work/api")
+    add(n, item(50, "UserMessage", prompt))
+    return home, file_of(n)
+  end
+  local _, plain_file = a_home(".codex", 21, "In the usual home")
+  local other, other_file = a_home("other home", 22, "In the other home")
+  -- What's printed about each of some agents, by their process.
+  local function look(agents, server)
+    local args = {}
+    for i, one in ipairs(agents) do
+      args[i] = quote(table.concat({ one.pid, "", one.file and "0" or "1", one.file or "", "", "", "", TITLE }, "\t"))
+    end
+    local from = " HOME=" .. quote(first) .. (server and " CODEX_HOME=" .. quote(server) or "")
+    local printed, by = run("env -u CODEX_HOME" .. from .. SCRIPT .. table.concat(args, " ")), {}
+    for i, one in ipairs(agents) do
+      local prompt = ("\n" .. printed):match("\n" .. one.pid .. "\tprompt\t([^\n]*)") or "none"
+      by[i] = prompt:match("In the %w+ home") or prompt
+    end
+    return table.concat(by, ", ")
+  end
+  local a, b, c = { pid = open_codex() }, { pid = open_codex(other) }, { pid = open_codex(other, true) }
+  run "sleep 0.3"
+  local BOTH = "In the usual home, In the other home"
+  same("each terminal has its own home", look { a, b }, BOTH)
+  same("in any order, also behind a wrapper", look { c, a }, "In the other home, In the usual home")
+  same("whatever the server's own home is", look({ a, b }, other), BOTH)
+  same("the usual home alone", look { a }, "In the usual home")
+  a.file, b.file = other_file, plain_file
+  same("a match from one home isn't reused for another", look { a, b }, BOTH)
+  a.file, b.file = plain_file, other_file
+  same("and stays in its own", look { a, b }, BOTH)
+  a.file, b.file = nil, nil
+  same("if its process doesn't say and both homes fit, neither is shown", look { { pid = NONE }, b }, "none, In the other home")
+  same("with one home there's no doubt", look { { pid = NONE } }, "In the usual home")
+  local lost = { pid = open_codex(first .. "/not here") }
+  run "sleep 0.3"
+  same("a home that can't be opened isn't mistaken for another", look { lost, a }, "none, In the usual home")
+  for _, one in ipairs { a, b, c, lost } do
+    run("pkill -P " .. one.pid .. " 2>/dev/null; kill " .. one.pid .. " 2>/dev/null; true")
+  end
+  home = first
+end
+run("rm -rf " .. quote(first))
 
 -- What the list makes of it. Here the "JSON" is a name for a table.
 local decode = rex.json.decode

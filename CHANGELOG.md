@@ -3,6 +3,13 @@
 Versions follow [semantic versioning](https://semver.org). While Rex's Lua blocks are
 experimental, versions stay below 1.0.
 
+## Unreleased
+
+### Fixed
+
+- Codex in terminals with a `CODEX_HOME` each: every one shows its own messages, not those of a session
+  with the same title in another home (#28). Thanks to [novadev94](https://github.com/novadev94).
+
 ## 0.3.0 · 2026-12-30
 
 ### Added
