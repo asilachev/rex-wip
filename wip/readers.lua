@@ -14,12 +14,13 @@
 --   to another session, and STATE and TIME are what the agent reported to Rex, and when.
 -- It prints lines of PID, KIND and VALUE, with tabs between them:
 --   folder, branch   where the agent works
---   file      what finds the session again. Another file is another conversation. No file: the
+--   file      what finds the session again. A different file resets the read offset. No file: the
 --             session isn't certain, and then only what Rex knows is shown, never a guess
 --   session   its ID
 --   prompt, said     your last prompt and its last message, as JSON with a timestamp
 --   acted     when it last did something
 --   state     working, blocked or done, if it reports none to Rex and its files make it certain
+--   history, meta    Codex rollout headers, consumed on the agent's machine by codex.lua (#27)
 --   size      how much was read. Until it changes, prompt, said and acted may be left out
 local gather = require("wip.gather")
 local text = require("wip.text")

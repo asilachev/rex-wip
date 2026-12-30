@@ -55,12 +55,19 @@ local function item(at, kind, text)
   ) .. ('"content":[{"type":"text","text":"%s"}]}}}\n'):format(text)
 end
 
-local SCRIPT = ' sh -c "$(cat wip/common.sh wip/codex.sh)" sh '
+local script = run("cat wip/common.sh wip/codex.sh")
+local SCRIPT = " sh -c " .. quote(script) .. " sh "
+local function read(rows, known)
+  local args = gather.reader_args(codex, rows, known)
+  for i, arg in ipairs(args) do
+    args[i] = quote(arg)
+  end
+  return codex.history(script, run("CODEX_HOME=" .. quote(home) .. SCRIPT .. table.concat(args, " ")), 20)
+end
 local function sh(pid, title, seen, look, file)
   local row = { app = "codex", pid = pid, title = title }
   local cached = { size = seen, file = file, mark = look == "0" and gather.mark(row) }
-  local args = gather.reader_args(codex, { row }, { [tostring(pid)] = cached })
-  return run("CODEX_HOME=" .. quote(home) .. SCRIPT .. quote(args[1]))
+  return read({ row }, { [tostring(pid)] = cached })
 end
 local function get(out, kind) return out:match("\t" .. kind .. "\t([^\n]*)\n") end
 local function matched(...)
@@ -174,6 +181,96 @@ same("until it's whole", get(out, "prompt"), (line:gsub("\n", "")))
 same("and only what's new is read", get(out, "said"), nil)
 add(4, (('{"type":"response_item","payload":{"type":"other","text":"%s"}}\n'):format(("y"):rep(999))):rep(2100))
 same("a prompt far back in a long session", get(sh(NONE, "Fix the login | api"), "prompt"), (line:gsub("\n", "")))
+
+-- A revert keeps the thread ID and starts a new rollout (#27).
+start(13, "Revisit", "/work/api")
+local title = "Revisit | api"
+local original = file_of(13)
+local current = original:gsub("%.jsonl$", "_" .. id_of(14) .. ".jsonl")
+local exec, old_decode, headers = rex.exec, rex.json.decode, {}
+rex.exec = function(argv)
+  local args = {}
+  for i, arg in ipairs(argv) do
+    args[i] = quote(arg)
+  end
+  return { ok = true, stdout = run(table.concat(args, " ")) }
+end
+rex.json.decode = function(line) return headers[line] end
+local function header(offset, previous)
+  local payload = { id = id_of(13), cwd = "/work/api" }
+  local base = ""
+  if offset then
+    local id = previous or id_of(13)
+    payload.history_base = { thread_id = id, end_byte_offset = tonumber(offset) }
+    base = (',"history_base":{"thread_id":"%s","end_byte_offset":%s}'):format(id, offset)
+  end
+  local line = ('{"type":"session_meta","payload":{"id":"%s","cwd":"%s"%s}}'):format(payload.id, payload.cwd, base)
+  headers[line] = { type = "session_meta", payload = payload }
+  return line .. "\n"
+end
+local kept = header() .. item(30, "UserMessage", "Keep") .. item(31, "AgentMessage", "Kept reply")
+local old = kept .. item(32, "UserMessage", "Discard") .. item(33, "AgentMessage", "Discarded reply")
+write(original, old)
+write(current, header(#kept))
+same("two rollouts without a current path are uncertain", get(sh(NONE, title), "file"), nil)
+if run("command -v sqlite3") ~= "" then
+  local db = home .. "/state_5.sqlite"
+  local sql = ([[
+    CREATE TABLE threads(id TEXT, rollout_path TEXT, archived INTEGER);
+    INSERT INTO threads VALUES('%s', '%s', 0);
+  ]]):format(id_of(13), current:gsub("'", "''"))
+  -- Keep the WAL files as if Codex still had the database open.
+  run("sqlite3 " .. quote(db) .. " 'PRAGMA journal_mode=wal' '.filectrl persist_wal 1' " .. quote(sql))
+  local previous = original:gsub("%.jsonl$", "_" .. id_of(20) .. ".jsonl")
+  local link = header(#kept)
+  write(previous, link .. item(36, "AgentMessage", "Discarded in the second revert"))
+  write(current, header(#link, id_of(20)))
+  local inherited = sh(NONE, title)
+  same(
+    "two metadata-only reverts keep the original prompt",
+    get(inherited, "prompt"),
+    item(30, "UserMessage", "Keep"):gsub("\n", "")
+  )
+
+  -- Keep the old offset inside the new file. A shorter file would restart at byte one anyway.
+  write(current, item(40, "UserMessage", "New") .. item(41, "ToolCall", ("x"):rep(#old)), "a")
+  local cached = sh(NONE, title, #old, "0", original)
+  same("a revert drops the old offset", get(cached, "prompt"), item(40, "UserMessage", "New"):gsub("\n", ""))
+  same(
+    "only the reply before both cutoffs survives",
+    get(cached, "said"),
+    item(31, "AgentMessage", "Kept reply"):gsub("\n", "")
+  )
+
+  local rows =
+    { { app = "codex", pid = 7, title = title }, { app = "codex", pid = 8, title = "Page it | paging-tree" } }
+  local machine = { claude = {} }
+  local execute = rex.exec
+  rex.exec = function() return nil, "timed out" end
+  local partial = read(rows, machine.claude)
+  rex.exec = execute
+  readers.read(codex, machine, rows, partial)
+  same("a history timeout keeps the new prompt", get(partial, "prompt"), item(40, "UserMessage", "New"):gsub("\n", ""))
+  same("the next agent still gets its offset", machine.claude["8"].size ~= nil, true)
+  same(
+    "the next scan recovers the reply without a file change",
+    get(read(rows, machine.claude), "said"),
+    item(31, "AgentMessage", "Kept reply"):gsub("\n", "")
+  )
+  assert(os.remove(previous))
+
+  write(current, header(#old + 1))
+  same("an incomplete prefix is not a match", get(sh(NONE, title), "prompt"), nil)
+  write(current, header(#kept))
+  assert(os.remove(db))
+end
+assert(os.remove(original))
+local remaining = sh(NONE, title)
+same("only the new rollout remains", get(remaining, "file"), current)
+same("a suffixed filename still gives the thread ID", get(remaining, "session"), id_of(13))
+start(15, "Revisit", "/work/api")
+same("a plain file with the same title cannot hide the reverted thread", get(sh(NONE, title), "file"), nil)
+rex.exec, rex.json.decode = exec, old_decode
 run("rm -rf " .. quote(home))
 
 -- What the list makes of it. Here the "JSON" is a name for a table.

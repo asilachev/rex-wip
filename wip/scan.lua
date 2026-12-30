@@ -7,6 +7,7 @@ local tabs = require("wip.tabs")
 local text = require("wip.text")
 local agents = require("wip.agents")
 local readers = require("wip.readers")
+local codex = require("wip.codex")
 local memory = require("wip.memory")
 local cpu = require("wip.cpu")
 local remote = require("wip.remote")
@@ -18,6 +19,13 @@ local shared, settings, demo, MACHINES = config.shared, config.settings, config.
 local clean = text.clean
 local recap_args, read_recaps, publish, rebuild = agents.recap_args, agents.read_recaps, agents.publish, agents.rebuild
 local run_on = remote.run_on
+
+-- Log on the dashboard's machine. A remote script's output must be only its JSON answer.
+local function history_problem(machine, problem)
+  if problem then
+    rex.log("warn", ("rex-wip: can't read earlier Codex messages on %s: %s"):format(machine.name, clean(problem)))
+  end
+end
 
 local function scan()
   if shared.busy then return end
@@ -68,6 +76,10 @@ local function scan()
       if #argv > 4 then
         local r, problem = rex.exec(argv, { timeout = 20 })
         if r and r.ok then
+          if reader == codex then
+            r.stdout, problem = codex.history(argv[3], r.stdout, 20)
+            history_problem(here, problem)
+          end
           readers.read(reader, here, rows, r.stdout)
         else
           failed = ("Can't read %s's files on %s: %s"):format(reader.name, here.name, clean(problem or r.stderr))
@@ -97,17 +109,20 @@ for _, row in ipairs(rows) do
   end
 end
 local r = #argv > 4 and rex.exec(argv, { timeout = 15 })
-local printed = { none = "" }
+local printed, problem = { none = "" }
 for _, reader in ipairs(data.readers) do
   argv = { "/bin/sh", "-c", data.common .. reader.code, "sh" }
   for _, arg in ipairs(gather.reader_args(reader, rows, data.known)) do argv[#argv + 1] = arg end
   local x = #argv > 4 and rex.exec(argv, { timeout = 15 })
-  printed[reader.app] = x and x.ok and x.stdout or nil
+  if x and x.ok then
+    if reader.app == codex.app then x.stdout, problem = codex.history(argv[3], x.stdout, 15) end
+    printed[reader.app] = x.stdout
+  end
 end
 local c = not elsewhere and rex.exec({ "/bin/sh", "-c", data.cpu }, { timeout = 10 })
 print(rex.json.encode{
   rows = rows, front = front, sessions = sessions, blind = blind, recaps = r and r.stdout or "",
-  printed = printed, cpu = c and c.stdout or "", elsewhere = elsewhere,
+  printed = printed, cpu = c and c.stdout or "", elsewhere = elsewhere, history_problem = problem,
 })
 ]]
 
@@ -127,7 +142,8 @@ local function scan_remote(machine)
     sizes = sizes,
     known = known,
   }
-  run_on(machine, data, READ, function(answer, err)
+  machine.read = machine.read or ("local codex = (function()\n" .. remote.script("codex.lua") .. "\nend)()\n" .. READ)
+  run_on(machine, data, machine.read, function(answer, err)
     machine.busy = false
     local now = rex.time.now()
     machine.next = now + (answer and config.REMOTE_REFRESH or 30)
@@ -136,6 +152,7 @@ local function scan_remote(machine)
       local ok, bad = pcall(function()
         machine.front, machine.sessions = answer.front or {}, answer.sessions
         machine.elsewhere = answer.elsewhere
+        history_problem(machine, answer.history_problem)
         read_recaps(machine, answer.rows, answer.recaps)
         for _, reader in ipairs(readers.LIST) do
           local printed = (answer.printed or {})[reader.app]

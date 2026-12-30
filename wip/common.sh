@@ -79,6 +79,11 @@ open_in() {
 # fits $2, your prompt. One pattern, and no tail for the whole: a Mac's are slow with big files.
 added() {
   size=$(wc -c <"$file" | tr -d ' ')
+  # A history reference ends at byte $3. Never use a shorter, incomplete copy.
+  if [ -n "${3-}" ]; then
+    [ "$3" -le "$size" ] || return 1
+    size=$3
+  fi
   [ "$size" = "$seen" ] && return 1
   from=$((${seen:-0} + 1))
   [ -z "$seen" ] && [ "$size" -gt 2000000 ] && from=$((size - 2000000))
