@@ -7,6 +7,8 @@ experimental, versions stay below 1.0.
 
 ### Fixed
 
+- After a revert in Codex, the summary and the message are those of the chat as it is now (#27). Thanks
+  to [novadev94](https://github.com/novadev94).
 - Codex in terminals with a `CODEX_HOME` each: every one shows its own messages, not those of a session
   with the same title in another home (#28). Thanks to [novadev94](https://github.com/novadev94).
 
