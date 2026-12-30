@@ -3,25 +3,24 @@
 Versions follow [semantic versioning](https://semver.org). While Rex's Lua blocks are
 experimental, versions stay below 1.0.
 
-## Unreleased
+## 0.3.0 · 2026-12-30
 
 ### Added
 
-- The footer shows the version when there's room.
 - `T` picks a theme, and shows each one on the dashboard as you move (#54).
+- 51 more themes, 58 in all: Dracula, Everforest, Kanagawa, One, Rosé Pine, Solarized, and others (#55).
 - Your own themes: a few lines, or a Ghostty theme file as it is, in `~/.config/rex/wip-themes/`.
   Colours too faint to read are made stronger (#54).
-- 51 more themes, 58 in all: Dracula, Everforest, Kanagawa, One, Rosé Pine, Solarized and others (#55).
 - `theme = "rex"` follows Rex's own theme. It's `terminal` under a clearer name, and the docs say how
   to match it exactly (#56).
+- Other machines can be read through Rex instead of SSH: `{ name = "build-box", transport = "rex" }` in
+  `remotes`, for a host that's in `rex hosts`. SSH stays the default (#42, #53). Thanks to
+  [jeremyhiggs](https://github.com/jeremyhiggs).
+- The footer shows the version when there's room (#35).
 
-### Improvements
+### Changed
 
-- Add a registered Rex host to `remotes` with `{ name = "build-box", transport = "rex" }`.
-  The dashboard reads folders, prompts and messages on that host. SSH remains the default (#42).
-- When the last session on a Rex host closes, the dashboard clears its agents on the next scan.
-  If the host is unreachable, the dashboard keeps the last list and tries again (#42).
-- Replies sent through `rex send` on older hosts no longer appear in process arguments (#42).
+- Replies sent through `rex send` on older servers no longer appear in process arguments (#42).
 
 ## 0.2.1 · 2026-12-28
 
